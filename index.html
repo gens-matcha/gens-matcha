@@ -40,34 +40,85 @@
     #picker .pk-tag{ color:var(--green-soft); font-style:italic; margin:0 0 34px; }
     #picker .pk-head{ font-style:italic; font-size:20px; color:var(--brown); margin:0 0 30px; }
 
-    /* Luggage tags: one paper tag per outlet, pinned with that outlet's craft
-       star button, with a rubber-stamp OPEN mark. */
-    #picker .pk-list{ display:flex; justify-content:center; gap:18px; margin:0 auto 30px; flex-wrap:wrap; }
-    .pk-card{ appearance:none; font-family:inherit; cursor:pointer; position:relative;
-      width:156px; padding:30px 12px 18px; border-radius:3px;
-      background:#FBF3E4; border:1.5px dashed #C9B89A; color:var(--brown);
-      display:flex; flex-direction:column; align-items:center; gap:2px;
-      transition:transform .2s ease, box-shadow .2s ease, background .2s ease; }
+    /* Cloth patches: one plaid swatch per outlet with frayed edges and a
+       loose fringe top and bottom, pinned with that outlet's craft star
+       button. Text sits on the cloth like embroidery. The ragged edges come
+       from the SVG filters #gmFray / #gmFringe in the picker markup. */
+    #picker .pk-list{ display:flex; justify-content:center; gap:26px; margin:0 auto 34px; flex-wrap:wrap; padding-top:8px; }
+    .pk-card{ appearance:none; font-family:inherit; cursor:pointer; position:relative; isolation:isolate;
+      width:164px; padding:32px 14px 22px; border:0; border-radius:0; background:transparent;
+      color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:2px;
+      transition:transform .2s ease;
+      /* Punggol: soft butter yellow with white and pink checks, brown stitching */
+      --cloth:#F8DC72; --s1:rgba(255,255,255,.75); --s2:rgba(236,140,165,.6); --s3:rgba(214,160,40,.32);
+      --thread:#F3CF55;
+      --ink:#6B4A1E; --ink-soft:rgba(107,74,30,.85); --ink-glow:rgba(255,250,225,.8);
+      --stitch-a:#7A5525; --stitch-b:#9A7140; --stitch-c:#5E3F17; }
+    /* Holland: mid lavender with white and mint checks, cream stitching */
+    .pk-card[data-id="holland"]{ --cloth:#9479CF; --s1:rgba(255,255,255,.6); --s2:rgba(160,225,205,.75);
+      --s3:rgba(70,40,130,.35); --thread:#B9A2EC;
+      --ink:#FFFDF7; --ink-soft:#FFFDF7; --ink-glow:rgba(45,20,85,.7);
+      --stitch-a:#FFFFFF; --stitch-b:#EDE6F7; --stitch-c:#D9CDEE; }
+    /* the cloth */
+    .pk-card::before{ content:''; position:absolute; inset:0; z-index:-1;
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, transparent 0 14px, var(--s1) 14px 16px, transparent 16px 26px,
+          var(--s2) 26px 27px, transparent 27px 38px, var(--s3) 38px 50px, transparent 50px 62px),
+        repeating-linear-gradient(0deg, transparent 0 14px, var(--s1) 14px 16px, transparent 16px 26px,
+          var(--s2) 26px 27px, transparent 27px 38px, var(--s3) 38px 50px, transparent 50px 62px),
+        var(--cloth);
+      filter:url(#gmFray) drop-shadow(0 4px 6px rgba(40,30,20,.25));
+      transition:filter .2s ease; }
+    /* loose threads hanging off the top and bottom edges */
+    .pk-card::after{ content:''; position:absolute; left:3px; right:3px; top:-9px; bottom:-9px; z-index:-2;
+      background:repeating-linear-gradient(90deg, var(--thread) 0 1px, transparent 1px 3px, var(--cloth) 3px 4px, transparent 4px 6px);
+      -webkit-mask:linear-gradient(#000 0 0) top/100% 11px no-repeat, linear-gradient(#000 0 0) bottom/100% 11px no-repeat;
+              mask:linear-gradient(#000 0 0) top/100% 11px no-repeat, linear-gradient(#000 0 0) bottom/100% 11px no-repeat;
+      filter:url(#gmFringe); opacity:.9; }
     .pk-card[data-id="punggol"]{ transform:rotate(-3deg); }
     .pk-card[data-id="holland"]{ transform:rotate(2.5deg); }
-    .pk-card .pk-pin{ position:absolute; top:-15px; left:50%; width:32px; height:auto; margin-left:-16px; }
-    .pk-card .pk-name{ font-weight:700; font-size:22px; letter-spacing:.03em; }
-    .pk-card .pk-addr{ font-size:12px; color:#9C8B72; line-height:1.35; text-align:center; }
+    .pk-card .pk-pin{ position:absolute; top:-17px; left:50%; width:32px; height:auto; margin-left:-16px; z-index:1; }
+    .pk-card .pk-name, .pk-card .pk-addr, .pk-card .pk-stamp{
+      text-shadow:0 1px 0 var(--ink-glow), 0 0 3px var(--ink-glow); }
+    /* Embroidered name: filled with slanted satin-stitch threads, raised off the cloth */
+    .pk-card .pk-name{ font-weight:800; font-size:24px; letter-spacing:.04em;
+      background:repeating-linear-gradient(-60deg, var(--stitch-a) 0 1.6px, var(--stitch-b) 1.6px 2.4px, var(--stitch-a) 2.4px 3.4px, var(--stitch-c) 3.4px 3.9px);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;
+      text-shadow:none; filter:drop-shadow(0 1px 0 var(--ink-glow)) drop-shadow(0 0 2px var(--ink-glow)); }
+    .pk-card .pk-addr{ font-size:12px; color:var(--ink-soft); line-height:1.35; text-align:center; }
     .pk-card .pk-stamp{ margin-top:12px; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
-      color:#D9678F; border:2px solid currentColor; border-radius:2px; padding:2px 9px; transform:rotate(-6deg); }
-    @media (hover:hover) and (pointer:fine){ .pk-card:not(:disabled):hover{ border-color:#A8957A; } }
-    .pk-card[aria-pressed="true"]{ background:#fff; border-style:solid; border-color:var(--green-deep);
-      box-shadow:0 8px 16px rgba(74,51,36,.14); }
-    .pk-card[data-id="punggol"][aria-pressed="true"]{ transform:rotate(-3deg) translateY(-4px); }
-    .pk-card[data-id="holland"][aria-pressed="true"]{ transform:rotate(2.5deg) translateY(-4px); }
+      color:var(--ink); border:2px solid currentColor; border-radius:2px; padding:2px 9px; transform:rotate(-6deg);
+      box-shadow:0 1px 0 var(--ink-glow), inset 0 1px 0 var(--ink-glow); }
+    @media (hover:hover) and (pointer:fine){
+      .pk-card[data-id="punggol"]:not(:disabled):hover{ transform:rotate(-3deg) translateY(-2px); }
+      .pk-card[data-id="holland"]:not(:disabled):hover{ transform:rotate(2.5deg) translateY(-2px); }
+    }
+    /* chosen: lifted, with a stitched line sewn round the inside */
+    .pk-card[aria-pressed="true"]::before{ filter:url(#gmFray) drop-shadow(0 10px 14px rgba(40,30,20,.35)); }
+    .pk-card[aria-pressed="true"]{ outline:1.5px dashed var(--ink-soft); outline-offset:-8px; }
+    .pk-card[data-id="punggol"][aria-pressed="true"]{ transform:rotate(-3deg) translateY(-5px); }
+    .pk-card[data-id="holland"][aria-pressed="true"]{ transform:rotate(2.5deg) translateY(-5px); }
     .pk-card:focus{ outline:none; }
-    .pk-card:focus-visible{ outline:2px solid var(--green-deep); outline-offset:4px; }
+    .pk-card[aria-pressed="true"]:focus{ outline:1.5px dashed var(--ink-soft); outline-offset:-8px; }
+    .pk-card:focus-visible{ outline:2px solid var(--green-deep); outline-offset:6px; }
     /* Closed: still there so they know it exists, clearly not pickable */
-    .pk-card:disabled{ cursor:not-allowed; opacity:.5; filter:grayscale(.8); }
-    .pk-card:disabled .pk-stamp{ color:var(--green-soft); font-size:10px; letter-spacing:.06em; }
-    /* Coming soon: greyed right out, stamp reads COMING SOON */
-    .pk-card.soon:disabled{ opacity:.45; filter:grayscale(1); }
-    .pk-card.soon .pk-stamp{ color:#9C8B72; font-size:11px; letter-spacing:.1em; }
+    .pk-card:disabled{ cursor:not-allowed; opacity:.55; filter:grayscale(.85); }
+    .pk-card:disabled .pk-stamp{ font-size:10px; letter-spacing:.06em; }
+    /* Coming soon: greyed right out */
+    /* ...the cloth goes grey, but the writing stays crisp white so the
+       grand opening date reads clearly */
+    .pk-card.soon:disabled{ opacity:1; filter:none;
+      --ink:#FFFFFF; --ink-soft:#FFFFFF; --ink-glow:rgba(40,40,40,.55);
+      --stitch-a:#FFFFFF; --stitch-b:#F1F1F1; --stitch-c:#DDDDDD; }
+    .pk-card.soon:disabled::before{ filter:url(#gmFray) grayscale(1) brightness(.92) drop-shadow(0 4px 6px rgba(40,30,20,.18)); opacity:.75; }
+    .pk-card.soon:disabled::after{ filter:url(#gmFringe) grayscale(1); opacity:.55; }
+    /* Coming soon / grand opening: plain text, no stamp box */
+    .pk-card.soon .pk-stamp{ border:0; padding:0; transform:none; margin-top:10px; box-shadow:none;
+      text-transform:none; letter-spacing:0; color:var(--ink); font-size:12px; font-weight:400;
+      display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
+    .soon-title{ font-weight:700; font-size:14px; }
+    .soon-when{ font-size:12px; font-weight:600; color:var(--ink-soft); white-space:nowrap; }
     @media (prefers-reduced-motion:reduce){ .pk-card{ transition:none; } }
 
     /* Each tag sits in a slot so a closed outlet can carry a "see dates" link under it */
@@ -111,8 +162,10 @@
     }
     #closedOverlay .co-switch button:disabled{ cursor:default; }
     #closedOverlay .co-switch button:disabled img{ opacity:.3; transform:scale(.8) rotate(-8deg); }
-    #closedOverlay .co-switch .co-soon{ font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
-      border:0; padding:0; color:#9C8B72; }
+    #closedOverlay .co-switch .co-soon{ font-size:12px; font-weight:400; letter-spacing:0; text-transform:none;
+      border:0; padding:0; color:#7A6A55; display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
+    #closedOverlay .co-switch .co-soon .soon-title{ font-size:12px; font-weight:600; letter-spacing:0; color:#7A6A55; }
+    #closedOverlay .co-switch .co-soon .soon-when{ font-size:11px; font-weight:400; letter-spacing:0; color:#9C8B72; }
     #closedOverlay .co-switch button:focus{ outline:none; }
     #closedOverlay .co-switch button:focus-visible{ outline:2px solid var(--green-deep); outline-offset:4px; border-radius:6px; }
     /* Address sits under the outlet name, level with Holland's COMING SOON */
@@ -304,6 +357,17 @@
     <img class="pk-logo" src="../img/Logo-Open.png" alt="Gens Matcha">
     <p class="pk-tag">whisked by hand · made with care</p>
     <h1 class="pk-head">pick up from…</h1>
+    <!-- Frayed cloth edges for the outlet patches (see .pk-card) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="gmFray" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="gmFringe" x="-5%" y="-20%" width="110%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05 0.35" numOctaves="2" seed="8" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </svg>
     <div class="pk-list" id="pkList" role="group" aria-label="Outlets"></div>
     <section id="pkDates" hidden aria-live="polite">
       <p class="pk-dates-name" id="pkDatesName"></p>
@@ -403,9 +467,9 @@
         b.innerHTML = '<img class="pk-pin" src="' + GM.ROOT + 'img/' + o.pin + '" alt="">'
           + '<span class="pk-name">' + o.name + '</span>'
           + '<span class="pk-addr">' + o.short + '</span>'
-          + '<span class="pk-stamp">' + (soon ? 'Coming soon' : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
+          + '<span class="pk-stamp">' + (soon ? GM.soonLabelHTML(o) : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
         b.setAttribute('aria-label', o.name + ', ' + o.address + ', '
-          + (soon ? 'coming soon' : open ? 'open now' : 'closed. ' + GM.nextOpenLabel(st.outlets[id].dates)));
+          + (soon ? GM.soonLabel(o, true) : open ? 'open now' : 'closed. ' + GM.nextOpenLabel(st.outlets[id].dates)));
         b.addEventListener('click', function(){ if(!b.disabled) select(id); });
         b.addEventListener('dblclick', function(){ if(!b.disabled){ select(id); go(); } });
 
@@ -477,9 +541,9 @@
         if(GM.OUTLETS[id].comingSoon){
           var s = document.createElement('button');
           s.type = 'button'; s.disabled = true; s.dataset.id = id;
-          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', coming soon');
+          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
           s.innerHTML = '<img src="' + GM.ROOT + 'img/' + GM.OUTLETS[id].star + '" alt=""><span>' + GM.OUTLETS[id].name
-            + '</span><span class="co-soon">Coming soon</span>';
+            + '</span><span class="co-soon">' + GM.soonLabelHTML(GM.OUTLETS[id]) + '</span>';
           sw.appendChild(s);
           return;
         }

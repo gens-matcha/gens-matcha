@@ -1,7 +1,7 @@
 /* ============================================================
-   Shared by the outlet picker (index.html) and the outlet
-   site (punggol/). Holland is marked comingSoon: shown greyed
-   out in the picker, never open, no page of its own yet.
+   Shared by the outlet picker (index.html) and the
+   outlet sites (punggol/, holland/). Holland is comingSoon until its
+   grand opening starts: shown greyed out in the picker, never open.
 
    - OUTLETS: everything that differs between the two outlets
      apart from the menu (the menu lives in each outlet page).
@@ -50,8 +50,34 @@
       star: 'Star-Holland.png',    // purple
       pin: 'button-8.png',         // purple craft button
       short: '7 Commonwealth Ave',
-      comingSoon: true             // greyed out everywhere; flip to false when it opens
+      // Grand opening: Thu 3 Dec 2026, 2:30pm–8:30pm Singapore time.
+      // Until it starts, Holland stays "coming soon" but the label shows the
+      // grand opening instead. From 2:30pm on Thursday it's a normal outlet:
+      // open or closed as the sheet says, like Punggol.
+      grandOpening: {
+        start: Date.parse('2026-12-03T14:30:00+08:00'),
+        end:   Date.parse('2026-12-03T20:30:00+08:00'),
+        title: 'Grand opening!',
+        when:  'Thu 3 Dec · 2:30–8:30pm',
+        long:  'Grand opening! Thursday 3 Dec, 2:30pm to 8:30pm'
+      }
     }
+  };
+  // An outlet is "coming soon" until its grand opening starts.
+  Object.keys(GM.OUTLETS).forEach(function(id){
+    var o = GM.OUTLETS[id];
+    if(o.grandOpening) o.comingSoon = Date.now() < o.grandOpening.start;
+  });
+  // What a coming-soon outlet's label says.
+  GM.soonLabel = function(o, long){
+    if(!o.grandOpening) return 'Coming soon';
+    return long ? o.grandOpening.long : o.grandOpening.title + ' ' + o.grandOpening.when;
+  };
+  // Same, as two lines of plain text for the screen: title, then date and time.
+  GM.soonLabelHTML = function(o){
+    if(!o.grandOpening) return 'Coming soon';
+    return '<span class="soon-title">' + o.grandOpening.title + '</span>'
+         + '<span class="soon-when">' + o.grandOpening.when + '</span>';
   };
   GM.ORDER = ['punggol', 'holland'];
   GM.other = function(id){ return id === 'punggol' ? 'holland' : 'punggol'; };

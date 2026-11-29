@@ -821,6 +821,10 @@
           <div class="grid" id="bundleGrid"></div>
         </section>
         <section class="menu-section">
+          <h2 class="section-title">Winter Special</h2>
+          <div class="grid" id="specialGrid"></div>
+        </section>
+        <section class="menu-section">
           <h2 class="section-title">Lattes</h2>
           <div class="grid" id="latteGrid"></div>
         </section>
@@ -938,11 +942,19 @@
     { id: 'gens-matcha',   title: "Gen's Matcha",           img: '../../img/matcha-latte.png',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
     { id: 'hojicha-latte', title: 'Hojicha Latte',          img: '../../img/hojicha-latte.png', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
     { id: 'mango-matcha',  title: 'Mango Matcha Latte',     img: '../../img/mango-matcha.png',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
-    { id: 'lemon-meringue', outlets: ['punggol'], title: 'Lemon Meringue Matcha', noFree: true, img: '../../img/Lemmon-latte.png',  img2: '../../img/lemon-matcha-2.png', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
+    { id: 'lemon-meringue', title: 'Lemon Meringue Matcha', noFree: true,
+      // Holland lists it under Winter Special with its own wording.
+      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.png',  img2: '../../img/lemon-matcha-2.png', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
     { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.png',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
-    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.png',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' }
+    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.png',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
+    // Winter Special at Holland. Seasonal, so not eligible for the free cup.
+    // Pictures are stand-ins (the plain latte photos) until kinako ones are shot.
+    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.png',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
+    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.png', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
   ];
-  const products = ALL_PRODUCTS.filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1);
+  const products = ALL_PRODUCTS
+    .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
+    .map(p => (p.at && p.at[OUTLET_ID]) ? Object.assign({}, p, p.at[OUTLET_ID]) : p);
   const productById = id => products.find(x => x.id === id);
   products.forEach(p=>{
     if(p.bundle) p.basePrice = Math.round(p.bundle.reduce((s,id)=> s + productById(id).basePrice, 0) * 100) / 100;
@@ -1143,6 +1155,7 @@
 
   const grids = {
     bundle: document.getElementById('bundleGrid'),
+    special: document.getElementById('specialGrid'),
     latte: document.getElementById('latteGrid'),
     tonic: document.getElementById('tonicGrid')
   };
@@ -1260,6 +1273,8 @@
 
     (grids[p.category] || grids.latte).appendChild(card);
   });
+  // A section with nothing in it at this outlet (Punggol has no Winter Special) is hidden.
+  Object.keys(grids).forEach(k=>{ if(grids[k] && !grids[k].children.length) grids[k].closest('.menu-section').hidden = true; });
 
   // ---- Apply the sold-out state from the sheet to the menu + cart ----
   function applySoldOut(list, milkList){
