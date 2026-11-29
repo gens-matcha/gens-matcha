@@ -3,6 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Ask the sheet for open/closed straight away, while the rest of the page
+       is still loading, instead of only once it has finished. The code at the
+       bottom of the page picks up this answer (GM_EARLY) and only retries if
+       it failed. Keep URL the same as GM.SCRIPT_URL in outlets.js; if they
+       ever differ, the early answer is ignored and the page asks as before. -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <script>
+  (function(){
+    var URL = 'https://script.google.com/macros/s/AKfycbzTbXhy01ydd5YdaM5VCU--ddg58nnayKB5KZ0VDXRbWkWCPQLUVfgbMCjnZiDizNZA/exec';
+    window.GM_EARLY = null;
+    // Came from the picker's Enter button with a status from the last minute:
+    // the page will use that and needs no request at all.
+    try {
+      var h = JSON.parse(sessionStorage.getItem('gm_status_handoff_v1') || 'null');
+      if (h && h.st && (Date.now() - h.at) < 60000) return;
+    } catch(e){}
+    if (!window.fetch) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
+    var at = Date.now();
+    var p = fetch(URL + '?t=' + at, ctrl ? { method:'GET', cache:'no-store', signal: ctrl.signal } : { method:'GET', cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .finally(function(){ if (timer) clearTimeout(timer); });
+    p.catch(function(){});   // a failure is handled where it's awaited
+    window.GM_EARLY = { url: URL, at: at, promise: p };
+  })();
+  </script>
   <title>Gens Matcha · Holland</title>
 
   <link rel="icon" href="../../favicon.ico" sizes="any" />
@@ -2083,8 +2112,18 @@
     var TOTAL_BUDGET = 13000;   // hard ceiling on how long the splash can hold
 
     async function getStatus(){
-      var started = Date.now();
-      for (var i = 0; i < ATTEMPTS.length; i++){
+      var started = Date.now(), first = 0;
+      // The request sent from the top of the page counts as the first attempt.
+      var early = window.GM_EARLY;
+      window.GM_EARLY = null;
+      if (early && early.promise && early.url === APPS_SCRIPT_URL) {
+        started = early.at; first = 1;
+        try {
+          var d0 = await early.promise;
+          if (isAnswer(d0)) return d0;
+        } catch (e) { /* aborted, offline, or not JSON: retry below */ }
+      }
+      for (var i = first; i < ATTEMPTS.length; i++){
         if (ATTEMPTS[i].wait) await sleep(ATTEMPTS[i].wait);
         var left = TOTAL_BUDGET - (Date.now() - started);
         if (left <= 0) break;
