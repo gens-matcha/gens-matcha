@@ -47,12 +47,17 @@
     #picker .pk-list{ display:flex; justify-content:center; gap:26px; margin:0 auto 34px; flex-wrap:wrap; padding-top:8px; }
     .pk-card{ appearance:none; font-family:inherit; cursor:pointer; position:relative; isolation:isolate;
       width:164px; padding:32px 14px 22px; border:0; border-radius:0; background:transparent;
-      color:#FFFDF7; display:flex; flex-direction:column; align-items:center; gap:2px;
+      color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:2px;
       transition:transform .2s ease;
-      --cloth:#A98316; --s1:rgba(255,240,170,.8); --s2:rgba(255,253,247,.4); --s3:rgba(70,45,10,.5);
-      --thread:#F3DE8A; }
+      /* Punggol: soft butter yellow with white and pink checks, brown stitching */
+      --cloth:#F8DC72; --s1:rgba(255,255,255,.75); --s2:rgba(236,140,165,.6); --s3:rgba(214,160,40,.32);
+      --thread:#F3CF55;
+      --ink:#6B4A1E; --ink-soft:rgba(107,74,30,.85); --ink-glow:rgba(255,250,225,.8);
+      --stitch-a:#7A5525; --stitch-b:#9A7140; --stitch-c:#5E3F17; }
     .pk-card[data-id="holland"]{ --cloth:#3A2752; --s1:rgba(196,170,240,.75); --s2:rgba(255,253,247,.3);
-      --s3:rgba(20,10,35,.55); --thread:#CDB8F0; }
+      --s3:rgba(20,10,35,.55); --thread:#CDB8F0;
+      --ink:#FFFDF7; --ink-soft:rgba(255,253,247,.85); --ink-glow:rgba(0,0,0,.45);
+      --stitch-a:#FFFDF7; --stitch-b:#E4DCCB; --stitch-c:#CFC6B4; }
     /* the cloth */
     .pk-card::before{ content:''; position:absolute; inset:0; z-index:-1;
       background:
@@ -74,27 +79,27 @@
     .pk-card[data-id="holland"]{ transform:rotate(2.5deg); }
     .pk-card .pk-pin{ position:absolute; top:-17px; left:50%; width:32px; height:auto; margin-left:-16px; z-index:1; }
     .pk-card .pk-name, .pk-card .pk-addr, .pk-card .pk-stamp{
-      text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 3px rgba(0,0,0,.35); }
+      text-shadow:0 1px 0 var(--ink-glow), 0 0 3px var(--ink-glow); }
     /* Embroidered name: filled with slanted satin-stitch threads, raised off the cloth */
     .pk-card .pk-name{ font-weight:800; font-size:24px; letter-spacing:.04em;
-      background:repeating-linear-gradient(-60deg, #FFFDF7 0 1.6px, #E4DCCB 1.6px 2.4px, #FFFDF7 2.4px 3.4px, #CFC6B4 3.4px 3.9px);
+      background:repeating-linear-gradient(-60deg, var(--stitch-a) 0 1.6px, var(--stitch-b) 1.6px 2.4px, var(--stitch-a) 2.4px 3.4px, var(--stitch-c) 3.4px 3.9px);
       -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;
-      text-shadow:none; filter:drop-shadow(0 1px 0 rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.35)); }
-    .pk-card .pk-addr{ font-size:12px; color:rgba(255,253,247,.85); line-height:1.35; text-align:center; }
+      text-shadow:none; filter:drop-shadow(0 1px 0 var(--ink-glow)) drop-shadow(0 0 2px var(--ink-glow)); }
+    .pk-card .pk-addr{ font-size:12px; color:var(--ink-soft); line-height:1.35; text-align:center; }
     .pk-card .pk-stamp{ margin-top:12px; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
-      color:#FFFDF7; border:2px solid currentColor; border-radius:2px; padding:2px 9px; transform:rotate(-6deg);
-      box-shadow:0 1px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(0,0,0,.25); }
+      color:var(--ink); border:2px solid currentColor; border-radius:2px; padding:2px 9px; transform:rotate(-6deg);
+      box-shadow:0 1px 0 var(--ink-glow), inset 0 1px 0 var(--ink-glow); }
     @media (hover:hover) and (pointer:fine){
       .pk-card[data-id="punggol"]:not(:disabled):hover{ transform:rotate(-3deg) translateY(-2px); }
       .pk-card[data-id="holland"]:not(:disabled):hover{ transform:rotate(2.5deg) translateY(-2px); }
     }
     /* chosen: lifted, with a stitched line sewn round the inside */
     .pk-card[aria-pressed="true"]::before{ filter:url(#gmFray) drop-shadow(0 10px 14px rgba(40,30,20,.35)); }
-    .pk-card[aria-pressed="true"]{ outline:1.5px dashed rgba(255,253,247,.85); outline-offset:-8px; }
+    .pk-card[aria-pressed="true"]{ outline:1.5px dashed var(--ink-soft); outline-offset:-8px; }
     .pk-card[data-id="punggol"][aria-pressed="true"]{ transform:rotate(-3deg) translateY(-5px); }
     .pk-card[data-id="holland"][aria-pressed="true"]{ transform:rotate(2.5deg) translateY(-5px); }
     .pk-card:focus{ outline:none; }
-    .pk-card[aria-pressed="true"]:focus{ outline:1.5px dashed rgba(255,253,247,.85); outline-offset:-8px; }
+    .pk-card[aria-pressed="true"]:focus{ outline:1.5px dashed var(--ink-soft); outline-offset:-8px; }
     .pk-card:focus-visible{ outline:2px solid var(--green-deep); outline-offset:6px; }
     /* Closed: still there so they know it exists, clearly not pickable */
     .pk-card:disabled{ cursor:not-allowed; opacity:.55; filter:grayscale(.85); }
@@ -103,10 +108,10 @@
     .pk-card.soon:disabled{ opacity:.5; filter:grayscale(1); }
     /* Coming soon / grand opening: plain text, no stamp box */
     .pk-card.soon .pk-stamp{ border:0; padding:0; transform:none; margin-top:10px; box-shadow:none;
-      text-transform:none; letter-spacing:0; color:#FFFDF7; font-size:12px; font-weight:400;
+      text-transform:none; letter-spacing:0; color:var(--ink); font-size:12px; font-weight:400;
       display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
     .soon-title{ font-weight:600; font-size:12px; }
-    .soon-when{ font-size:11px; color:rgba(255,253,247,.85); white-space:nowrap; }
+    .soon-when{ font-size:11px; color:var(--ink-soft); white-space:nowrap; }
     @media (prefers-reduced-motion:reduce){ .pk-card{ transition:none; } }
 
     /* Each tag sits in a slot so a closed outlet can carry a "see dates" link under it */
