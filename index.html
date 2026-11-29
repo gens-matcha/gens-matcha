@@ -403,9 +403,9 @@
         b.innerHTML = '<img class="pk-pin" src="' + GM.ROOT + 'img/' + o.pin + '" alt="">'
           + '<span class="pk-name">' + o.name + '</span>'
           + '<span class="pk-addr">' + o.short + '</span>'
-          + '<span class="pk-stamp">' + (soon ? 'Coming soon' : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
+          + '<span class="pk-stamp">' + (soon ? GM.soonLabel(o) : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
         b.setAttribute('aria-label', o.name + ', ' + o.address + ', '
-          + (soon ? 'coming soon' : open ? 'open now' : 'closed. ' + GM.nextOpenLabel(st.outlets[id].dates)));
+          + (soon ? GM.soonLabel(o, true) : open ? 'open now' : 'closed. ' + GM.nextOpenLabel(st.outlets[id].dates)));
         b.addEventListener('click', function(){ if(!b.disabled) select(id); });
         b.addEventListener('dblclick', function(){ if(!b.disabled){ select(id); go(); } });
 
@@ -477,9 +477,9 @@
         if(GM.OUTLETS[id].comingSoon){
           var s = document.createElement('button');
           s.type = 'button'; s.disabled = true; s.dataset.id = id;
-          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', coming soon');
+          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
           s.innerHTML = '<img src="' + GM.ROOT + 'img/' + GM.OUTLETS[id].star + '" alt=""><span>' + GM.OUTLETS[id].name
-            + '</span><span class="co-soon">Coming soon</span>';
+            + '</span><span class="co-soon">' + GM.soonLabel(GM.OUTLETS[id]) + '</span>';
           sw.appendChild(s);
           return;
         }
