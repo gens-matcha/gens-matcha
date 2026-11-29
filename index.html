@@ -67,7 +67,12 @@
     .pk-card:disabled .pk-stamp{ color:var(--green-soft); font-size:10px; letter-spacing:.06em; }
     /* Coming soon: greyed right out, stamp reads COMING SOON */
     .pk-card.soon:disabled{ opacity:.45; filter:grayscale(1); }
-    .pk-card.soon .pk-stamp{ color:#9C8B72; font-size:11px; letter-spacing:.1em; }
+    /* Coming soon / grand opening: plain text, no stamp box */
+    .pk-card.soon .pk-stamp{ border:0; padding:0; transform:none; margin-top:10px;
+      text-transform:none; letter-spacing:0; color:#7A6A55; font-size:12px; font-weight:400;
+      display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
+    .soon-title{ font-weight:600; font-size:12px; }
+    .soon-when{ font-size:11px; color:#9C8B72; white-space:nowrap; }
     @media (prefers-reduced-motion:reduce){ .pk-card{ transition:none; } }
 
     /* Each tag sits in a slot so a closed outlet can carry a "see dates" link under it */
@@ -111,8 +116,10 @@
     }
     #closedOverlay .co-switch button:disabled{ cursor:default; }
     #closedOverlay .co-switch button:disabled img{ opacity:.3; transform:scale(.8) rotate(-8deg); }
-    #closedOverlay .co-switch .co-soon{ font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
-      border:0; padding:0; color:#9C8B72; }
+    #closedOverlay .co-switch .co-soon{ font-size:12px; font-weight:400; letter-spacing:0; text-transform:none;
+      border:0; padding:0; color:#7A6A55; display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
+    #closedOverlay .co-switch .co-soon .soon-title{ font-size:12px; font-weight:600; letter-spacing:0; color:#7A6A55; }
+    #closedOverlay .co-switch .co-soon .soon-when{ font-size:11px; font-weight:400; letter-spacing:0; color:#9C8B72; }
     #closedOverlay .co-switch button:focus{ outline:none; }
     #closedOverlay .co-switch button:focus-visible{ outline:2px solid var(--green-deep); outline-offset:4px; border-radius:6px; }
     /* Address sits under the outlet name, level with Holland's COMING SOON */
@@ -403,7 +410,7 @@
         b.innerHTML = '<img class="pk-pin" src="' + GM.ROOT + 'img/' + o.pin + '" alt="">'
           + '<span class="pk-name">' + o.name + '</span>'
           + '<span class="pk-addr">' + o.short + '</span>'
-          + '<span class="pk-stamp">' + (soon ? GM.soonLabel(o) : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
+          + '<span class="pk-stamp">' + (soon ? GM.soonLabelHTML(o) : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
         b.setAttribute('aria-label', o.name + ', ' + o.address + ', '
           + (soon ? GM.soonLabel(o, true) : open ? 'open now' : 'closed. ' + GM.nextOpenLabel(st.outlets[id].dates)));
         b.addEventListener('click', function(){ if(!b.disabled) select(id); });
@@ -479,7 +486,7 @@
           s.type = 'button'; s.disabled = true; s.dataset.id = id;
           s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
           s.innerHTML = '<img src="' + GM.ROOT + 'img/' + GM.OUTLETS[id].star + '" alt=""><span>' + GM.OUTLETS[id].name
-            + '</span><span class="co-soon">' + GM.soonLabel(GM.OUTLETS[id]) + '</span>';
+            + '</span><span class="co-soon">' + GM.soonLabelHTML(GM.OUTLETS[id]) + '</span>';
           sw.appendChild(s);
           return;
         }

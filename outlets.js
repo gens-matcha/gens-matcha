@@ -57,7 +57,8 @@
       grandOpening: {
         start: Date.parse('2026-12-03T14:30:00+08:00'),
         end:   Date.parse('2026-12-03T20:30:00+08:00'),
-        short: 'Grand opening Thu 3 Dec',
+        title: 'Grand opening',
+        when:  'Thu 3 Dec · 2:30–8:30pm',
         long:  'Grand opening Thursday 3 Dec, 2:30pm to 8:30pm'
       }
     }
@@ -69,7 +70,14 @@
   });
   // What a coming-soon outlet's label says.
   GM.soonLabel = function(o, long){
-    return o.grandOpening ? (long ? o.grandOpening.long : o.grandOpening.short) : 'Coming soon';
+    if(!o.grandOpening) return 'Coming soon';
+    return long ? o.grandOpening.long : o.grandOpening.title + ' ' + o.grandOpening.when;
+  };
+  // Same, as two lines of plain text for the screen: title, then date and time.
+  GM.soonLabelHTML = function(o){
+    if(!o.grandOpening) return 'Coming soon';
+    return '<span class="soon-title">' + o.grandOpening.title + '</span>'
+         + '<span class="soon-when">' + o.grandOpening.when + '</span>';
   };
   GM.ORDER = ['punggol', 'holland'];
   GM.other = function(id){ return id === 'punggol' ? 'holland' : 'punggol'; };
