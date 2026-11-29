@@ -106,9 +106,13 @@
     .pk-card:disabled{ cursor:not-allowed; opacity:.55; filter:grayscale(.85); }
     .pk-card:disabled .pk-stamp{ font-size:10px; letter-spacing:.06em; }
     /* Coming soon: greyed right out */
-    /* ...but keeps its colour, softened, so the grand opening date reads clearly */
-    .pk-card.soon:disabled{ opacity:.92; filter:saturate(.55) brightness(1.02); }
-    .pk-card.soon .pk-name{ filter:drop-shadow(0 1px 0 var(--ink-glow)) drop-shadow(0 0 2px var(--ink-glow)); }
+    /* ...the cloth goes grey, but the writing stays crisp white so the
+       grand opening date reads clearly */
+    .pk-card.soon:disabled{ opacity:1; filter:none;
+      --ink:#FFFFFF; --ink-soft:#FFFFFF; --ink-glow:rgba(40,40,40,.55);
+      --stitch-a:#FFFFFF; --stitch-b:#F1F1F1; --stitch-c:#DDDDDD; }
+    .pk-card.soon:disabled::before{ filter:url(#gmFray) grayscale(1) brightness(.92) drop-shadow(0 4px 6px rgba(40,30,20,.18)); opacity:.75; }
+    .pk-card.soon:disabled::after{ filter:url(#gmFringe) grayscale(1); opacity:.55; }
     /* Coming soon / grand opening: plain text, no stamp box */
     .pk-card.soon .pk-stamp{ border:0; padding:0; transform:none; margin-top:10px; box-shadow:none;
       text-transform:none; letter-spacing:0; color:var(--ink); font-size:12px; font-weight:400;
