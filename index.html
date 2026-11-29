@@ -41,12 +41,11 @@
     #picker .pk-head{ font-style:italic; font-size:20px; color:var(--brown); margin:0 0 30px; }
 
     /* Cloth patches: one plaid swatch per outlet with frayed edges and a
-       loose fringe top and bottom, pinned with that outlet's craft star
-       button. Text sits on the cloth like embroidery. The ragged edges come
+       loose fringe top and bottom. Text sits on the cloth like embroidery. The ragged edges come
        from the SVG filters #gmFray / #gmFringe in the picker markup. */
     #picker .pk-list{ display:flex; justify-content:center; gap:26px; margin:0 auto 34px; flex-wrap:wrap; padding-top:8px; }
     .pk-card{ appearance:none; font-family:inherit; cursor:pointer; position:relative; isolation:isolate;
-      width:164px; padding:32px 14px 22px; border:0; border-radius:0; background:transparent;
+      width:164px; padding:26px 14px 24px; border:0; border-radius:0; background:transparent;
       color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:2px;
       transition:transform .2s ease;
       /* Punggol: soft butter yellow with white and pink checks, brown stitching */
@@ -78,7 +77,6 @@
       filter:url(#gmFringe); opacity:.9; }
     .pk-card[data-id="punggol"]{ transform:rotate(-3deg); }
     .pk-card[data-id="holland"]{ transform:rotate(2.5deg); }
-    .pk-card .pk-pin{ position:absolute; top:-17px; left:50%; width:32px; height:auto; margin-left:-16px; z-index:1; }
     .pk-card .pk-name, .pk-card .pk-addr, .pk-card .pk-stamp{
       text-shadow:0 1px 0 var(--ink-glow), 0 0 3px var(--ink-glow); }
     /* Embroidered name: filled with slanted satin-stitch threads, raised off the cloth */
@@ -464,8 +462,7 @@
         b.type = 'button'; b.className = 'pk-card' + (soon ? ' soon' : ''); b.dataset.id = id;
         b.setAttribute('aria-pressed', 'false');
         b.disabled = !open;
-        b.innerHTML = '<img class="pk-pin" src="' + GM.ROOT + 'img/' + o.pin + '" alt="">'
-          + '<span class="pk-name">' + o.name + '</span>'
+        b.innerHTML = '<span class="pk-name">' + o.name + '</span>'
           + '<span class="pk-addr">' + o.short + '</span>'
           + '<span class="pk-stamp">' + (soon ? GM.soonLabelHTML(o) : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
         b.setAttribute('aria-label', o.name + ', ' + o.address + ', '
