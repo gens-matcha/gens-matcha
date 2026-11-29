@@ -49,10 +49,10 @@
       width:164px; padding:32px 14px 22px; border:0; border-radius:0; background:transparent;
       color:#FFFDF7; display:flex; flex-direction:column; align-items:center; gap:2px;
       transition:transform .2s ease;
-      --cloth:#1F4A33; --s1:rgba(246,225,126,.75); --s2:rgba(255,253,247,.35); --s3:rgba(10,30,20,.55);
-      --thread:#E9D98A; }
-    .pk-card[data-id="holland"]{ --cloth:#3A2752; --s1:rgba(196,170,240,.75); --s2:rgba(255,253,247,.3);
-      --s3:rgba(20,10,35,.55); --thread:#CDB8F0; }
+      --cloth:#3A2752; --s1:rgba(196,170,240,.75); --s2:rgba(255,253,247,.3); --s3:rgba(20,10,35,.55);
+      --thread:#CDB8F0; }
+    .pk-card[data-id="holland"]{ --cloth:#1F4A33; --s1:rgba(246,225,126,.75); --s2:rgba(255,253,247,.35);
+      --s3:rgba(10,30,20,.55); --thread:#E9D98A; }
     /* the cloth */
     .pk-card::before{ content:''; position:absolute; inset:0; z-index:-1;
       background:
@@ -75,7 +75,11 @@
     .pk-card .pk-pin{ position:absolute; top:-17px; left:50%; width:32px; height:auto; margin-left:-16px; z-index:1; }
     .pk-card .pk-name, .pk-card .pk-addr, .pk-card .pk-stamp{
       text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 3px rgba(0,0,0,.35); }
-    .pk-card .pk-name{ font-weight:700; font-size:22px; letter-spacing:.03em; }
+    /* Embroidered name: filled with slanted satin-stitch threads, raised off the cloth */
+    .pk-card .pk-name{ font-weight:800; font-size:24px; letter-spacing:.04em;
+      background:repeating-linear-gradient(-60deg, #FFFDF7 0 1.6px, #E4DCCB 1.6px 2.4px, #FFFDF7 2.4px 3.4px, #CFC6B4 3.4px 3.9px);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;
+      text-shadow:none; filter:drop-shadow(0 1px 0 rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.35)); }
     .pk-card .pk-addr{ font-size:12px; color:rgba(255,253,247,.85); line-height:1.35; text-align:center; }
     .pk-card .pk-stamp{ margin-top:12px; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
       color:#FFFDF7; border:2px solid currentColor; border-radius:2px; padding:2px 9px; transform:rotate(-6deg);
