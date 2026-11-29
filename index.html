@@ -467,6 +467,32 @@
     }
 
 
+    /* While they're choosing, quietly download the open outlets' pages in the
+       background so tapping Enter opens the menu straight from the phone's
+       cache. Only outlets that can be entered, and only once the picker is up,
+       so it never competes with anything the customer is waiting for.
+       Browsers that support prefetch keep the page for a few minutes; Safari
+       doesn't, so there an ordinary low-priority download fills its cache. */
+    function warmOutletPages(ids){
+      var link = document.createElement('link');
+      var canPrefetch = !!(link.relList && link.relList.supports && link.relList.supports('prefetch'));
+      function go(){
+        ids.forEach(function(id){
+          var url = GM.href(GM.OUTLETS[id].path);
+          try {
+            if(canPrefetch){
+              var l = document.createElement('link');
+              l.rel = 'prefetch'; l.href = url; l.as = 'document';
+              document.head.appendChild(l);
+            } else if(window.fetch){
+              fetch(url, { credentials: 'same-origin', priority: 'low' }).catch(function(){});
+            }
+          } catch(e){}
+        });
+      }
+      if(window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 300);
+    }
+
     function showPicker(st){
       var list = document.getElementById('pkList');
       var enter = document.getElementById('pkEnter');
@@ -555,6 +581,7 @@
       }
       enter.addEventListener('click', go);
       document.getElementById('picker').style.display = 'block';
+      warmOutletPages(openIds);
     }
 
     function showBothClosed(st){
