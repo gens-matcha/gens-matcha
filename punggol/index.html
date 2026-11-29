@@ -949,8 +949,8 @@
     { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.png',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
     // Winter Special at Holland. Seasonal, so not eligible for the free cup.
     // Pictures are stand-ins (the plain latte photos) until kinako ones are shot.
-    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.png',  basePrice: 6.0, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
-    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.png', basePrice: 6.0, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
+    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.png',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
+    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.png', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
   ];
   const products = ALL_PRODUCTS
     .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
