@@ -957,29 +957,29 @@
        the nudge and the sold-out check read; `milkFor` gives it one milk toggle
        per milk drink inside it. dealPrice is what they pay, and it goes into
        the subtotal as is, with no separate discount line. The free loyalty cup never lands on a bundle. */
-    { id: 'ppg-bundle', outlets: ['punggol'], title: 'Power Puff Girls!', img: '../../img/bundle.png', basePrice: 0, dealPrice: 14.5,
+    { id: 'ppg-bundle', outlets: ['punggol'], title: 'Power Puff Girls!', img: '../../img/bundle.webp', basePrice: 0, dealPrice: 14.5,
       desc: 'Unsure what to get? Try a bit of everything: our classic Gen\'s Matcha, a cozy Hojicha Latte and a bright Raspberry Matcha Tonic.',
       bundle: ['matcha-rasp', 'gens-matcha', 'hojicha-latte'],
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
       milk: false, category: 'bundle' },
     // Holland's version swaps the Raspberry tonic for Yuzu. Same name, same price.
-    { id: 'ppg-bundle-holland', outlets: ['holland'], title: 'Power Puff Girls!', img: '../../img/bundle.png', basePrice: 0, dealPrice: 14.5,
+    { id: 'ppg-bundle-holland', outlets: ['holland'], title: 'Power Puff Girls!', img: '../../img/bundle.webp', basePrice: 0, dealPrice: 14.5,
       desc: 'Unsure what to get? Try a bit of everything: our classic Gen\'s Matcha, a cozy Hojicha Latte and a zesty Yuzu Matcha Tonic.',
       bundle: ['matcha-yuzu', 'gens-matcha', 'hojicha-latte'],
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
       milk: false, category: 'bundle' },
-    { id: 'gens-matcha',   title: "Gen's Matcha",           img: '../../img/matcha-latte.png',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
-    { id: 'hojicha-latte', title: 'Hojicha Latte',          img: '../../img/hojicha-latte.png', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
-    { id: 'mango-matcha',  title: 'Mango Matcha Latte',     img: '../../img/mango-matcha.png',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
+    { id: 'gens-matcha',   title: "Gen's Matcha",           img: '../../img/matcha-latte.webp',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
+    { id: 'hojicha-latte', title: 'Hojicha Latte',          img: '../../img/hojicha-latte.webp', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
+    { id: 'mango-matcha',  title: 'Mango Matcha Latte',     img: '../../img/mango-matcha.webp',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
     { id: 'lemon-meringue', title: 'Lemon Meringue Matcha', noFree: true,
       // Holland lists it under Winter Special with its own wording.
-      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.png',  img2: '../../img/lemon-matcha-2.png', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
-    { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.png',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
-    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.png',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
+      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.webp',  img2: '../../img/lemon-matcha-2.webp', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
+    { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.webp',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
+    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.webp',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
     // Winter Special at Holland. Seasonal, so not eligible for the free cup.
     // Pictures are stand-ins (the plain latte photos) until kinako ones are shot.
-    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.png',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
-    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.png', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
+    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.webp',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
+    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.webp', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
   ];
   const products = ALL_PRODUCTS
     .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
@@ -1394,7 +1394,7 @@
   // One frame per slot on the card: dull at the start, glowing at the end.
   const STAR_FRAMES = [
     '../../img/star-ani-1.png','../../img/star-ani-2.png','../../img/star-ani-3.png',
-    '../../img/star-ani-4.png','../../img/star-ani-5.png','../../img/star-ani-6.png'
+    '../../img/star-ani-4.png','../../img/star-ani-5.webp','../../img/star-ani-6.webp'
   ];
 
   let stickyProgressState = {
@@ -1515,7 +1515,7 @@
     const note = soldOutNotice ? `<div class="cart-note">${soldOutNotice}</div>` : '';
 
     if(cart.length===0){
-      $items.innerHTML = note + '<div class="empty-cart"><img class="empty-cart-img" src="../../img/Icon-cart.png" alt=""><p class="muted">Your cart is empty</p></div>';
+      $items.innerHTML = note + '<div class="empty-cart"><img class="empty-cart-img" src="../../img/Icon-cart.webp" alt=""><p class="muted">Your cart is empty</p></div>';
       $sub.textContent = money(0); $tot.textContent = money(0);
       $freeRow.style.display = 'none';
       return;

@@ -39,7 +39,7 @@
       id: 'punggol', name: 'Punggol', path: 'punggol/',
       address: '268A Punggol Fld, 821268',
       pickup: 'Level 5',
-      star: 'Star-Punggol.png',    // yellow: this outlet's star on the closed page
+      star: 'Star-Punggol.webp',    // yellow: this outlet's star on the closed page
       pin: 'button-4.png',         // yellow craft button pinned on its tag in the picker
       short: '268A Punggol Fld'
     },
@@ -47,7 +47,7 @@
       id: 'holland', name: 'Holland', path: 'holland/',
       address: '7 Commonwealth Avenue, 140007',
       pickup: 'Level 2',
-      star: 'Star-Holland.png',    // purple
+      star: 'Star-Holland.webp',    // purple
       pin: 'button-8.png',         // purple craft button
       short: '7 Commonwealth Ave',
       // Grand opening: Thu 3 Dec 2026, 2:30pm–8:30pm Singapore time.
