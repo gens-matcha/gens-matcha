@@ -3,6 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Ask the sheet for open/closed straight away, while the rest of the page
+       is still loading, instead of only once it has finished. The code at the
+       bottom of the page picks up this answer (GM_EARLY) and only retries if
+       it failed. Keep URL the same as GM.SCRIPT_URL in outlets.js; if they
+       ever differ, the early answer is ignored and the page asks as before. -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <script>
+  (function(){
+    var URL = 'https://script.google.com/macros/s/AKfycbzTbXhy01ydd5YdaM5VCU--ddg58nnayKB5KZ0VDXRbWkWCPQLUVfgbMCjnZiDizNZA/exec';
+    window.GM_EARLY = null;
+    // Came from the picker's Enter button with a status from the last minute:
+    // the page will use that and needs no request at all.
+    try {
+      var h = JSON.parse(sessionStorage.getItem('gm_status_handoff_v1') || 'null');
+      if (h && h.st && (Date.now() - h.at) < 60000) return;
+    } catch(e){}
+    if (!window.fetch) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
+    var at = Date.now();
+    var p = fetch(URL + '?t=' + at, ctrl ? { method:'GET', cache:'no-store', signal: ctrl.signal } : { method:'GET', cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .finally(function(){ if (timer) clearTimeout(timer); });
+    p.catch(function(){});   // a failure is handled where it's awaited
+    window.GM_EARLY = { url: URL, at: at, promise: p };
+  })();
+  </script>
   <title>Gens Matcha · Holland</title>
 
   <link rel="icon" href="../../favicon.ico" sizes="any" />
@@ -928,29 +957,29 @@
        the nudge and the sold-out check read; `milkFor` gives it one milk toggle
        per milk drink inside it. dealPrice is what they pay, and it goes into
        the subtotal as is, with no separate discount line. The free loyalty cup never lands on a bundle. */
-    { id: 'ppg-bundle', outlets: ['punggol'], title: 'Power Puff Girls!', img: '../../img/bundle.png', basePrice: 0, dealPrice: 14.5,
+    { id: 'ppg-bundle', outlets: ['punggol'], title: 'Power Puff Girls!', img: '../../img/bundle.webp', basePrice: 0, dealPrice: 14.5,
       desc: 'Unsure what to get? Try a bit of everything: our classic Gen\'s Matcha, a cozy Hojicha Latte and a bright Raspberry Matcha Tonic.',
       bundle: ['matcha-rasp', 'gens-matcha', 'hojicha-latte'],
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
       milk: false, category: 'bundle' },
     // Holland's version swaps the Raspberry tonic for Yuzu. Same name, same price.
-    { id: 'ppg-bundle-holland', outlets: ['holland'], title: 'Power Puff Girls!', img: '../../img/bundle.png', basePrice: 0, dealPrice: 14.5,
+    { id: 'ppg-bundle-holland', outlets: ['holland'], title: 'Power Puff Girls!', img: '../../img/bundle.webp', basePrice: 0, dealPrice: 14.5,
       desc: 'Unsure what to get? Try a bit of everything: our classic Gen\'s Matcha, a cozy Hojicha Latte and a zesty Yuzu Matcha Tonic.',
       bundle: ['matcha-yuzu', 'gens-matcha', 'hojicha-latte'],
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
       milk: false, category: 'bundle' },
-    { id: 'gens-matcha',   title: "Gen's Matcha",           img: '../../img/matcha-latte.png',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
-    { id: 'hojicha-latte', title: 'Hojicha Latte',          img: '../../img/hojicha-latte.png', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
-    { id: 'mango-matcha',  title: 'Mango Matcha Latte',     img: '../../img/mango-matcha.png',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
+    { id: 'gens-matcha',   title: "Gen's Matcha",           img: '../../img/matcha-latte.webp',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
+    { id: 'hojicha-latte', title: 'Hojicha Latte',          img: '../../img/hojicha-latte.webp', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
+    { id: 'mango-matcha',  title: 'Mango Matcha Latte',     img: '../../img/mango-matcha.webp',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
     { id: 'lemon-meringue', title: 'Lemon Meringue Matcha', noFree: true,
       // Holland lists it under Winter Special with its own wording.
-      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.png',  img2: '../../img/lemon-matcha-2.png', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
-    { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.png',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
-    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.png',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
+      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.webp',  img2: '../../img/lemon-matcha-2.webp', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
+    { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.webp',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
+    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.webp',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
     // Winter Special at Holland. Seasonal, so not eligible for the free cup.
     // Pictures are stand-ins (the plain latte photos) until kinako ones are shot.
-    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.png',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
-    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.png', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
+    { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.webp',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
+    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.webp', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
   ];
   const products = ALL_PRODUCTS
     .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
@@ -1365,7 +1394,7 @@
   // One frame per slot on the card: dull at the start, glowing at the end.
   const STAR_FRAMES = [
     '../../img/star-ani-1.png','../../img/star-ani-2.png','../../img/star-ani-3.png',
-    '../../img/star-ani-4.png','../../img/star-ani-5.png','../../img/star-ani-6.png'
+    '../../img/star-ani-4.png','../../img/star-ani-5.webp','../../img/star-ani-6.webp'
   ];
 
   let stickyProgressState = {
@@ -1486,7 +1515,7 @@
     const note = soldOutNotice ? `<div class="cart-note">${soldOutNotice}</div>` : '';
 
     if(cart.length===0){
-      $items.innerHTML = note + '<div class="empty-cart"><img class="empty-cart-img" src="../../img/Icon-cart.png" alt=""><p class="muted">Your cart is empty</p></div>';
+      $items.innerHTML = note + '<div class="empty-cart"><img class="empty-cart-img" src="../../img/Icon-cart.webp" alt=""><p class="muted">Your cart is empty</p></div>';
       $sub.textContent = money(0); $tot.textContent = money(0);
       $freeRow.style.display = 'none';
       return;
@@ -1836,7 +1865,51 @@
     const f = proofInput.files[0];
     proofPreview.textContent = f ? `Selected: ${f.name}` : '';
     submitBtn.disabled = !f;
+    // Start shrinking it now, while they look over the order, so Submit is quick.
+    proofPrep = f ? { file: f, data: proofDataUrl(f) } : null;
   });
+  let proofPrep = null;
+
+  /* Phone screenshots are often 2–5 MB, and the whole file used to be sent to
+     the sheet as text, which is what made "Uploading…" crawl on mobile data.
+     Here it's redrawn at a sensible size first (at most 1280 px wide and
+     2400 px tall: a payment screen stays perfectly readable) and saved as a
+     JPEG, usually 150–400 KB. Small files go as they are. If the phone can't
+     redraw it (an unusual format, an old browser), the original is sent, so
+     an order never fails because of this. */
+  const PROOF_MAX_W = 1280, PROOF_MAX_H = 2400, PROOF_KEEP_UNDER = 350 * 1024;
+  async function proofDataUrl(file){
+    const original = () => fileToBase64(file);
+    if(!file || !/^image\//.test(file.type) || file.type === 'image/gif') return original();
+    let url = '';
+    try {
+      url = URL.createObjectURL(file);
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = url;
+      });
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if(!w || !h) return original();
+      const scale = Math.min(1, PROOF_MAX_W / w, PROOF_MAX_H / h);
+      if(scale === 1 && file.size <= PROOF_KEEP_UNDER) return original();
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';                       // transparent PNGs get a white page, not black
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const small = canvas.toDataURL('image/jpeg', 0.85);
+      // Keep whichever is smaller (a tiny PNG can beat its JPEG).
+      return (small.length * 0.75 < file.size) ? small : original();
+    } catch(e){
+      return original();
+    } finally {
+      if(url) URL.revokeObjectURL(url);
+    }
+  }
 
   async function fileToBase64(file) {
     return new Promise((resolve, reject) => {
@@ -1848,7 +1921,7 @@
   }
 
   async function uploadOrderWithProof(order, file){
-    const base64 = await fileToBase64(file);
+    const base64 = (proofPrep && proofPrep.file === file) ? await proofPrep.data : await proofDataUrl(file);
     const payload = {
       action: 'submit_order',
       outlet: OUTLET_ID,          // which Orders tab this goes into
@@ -2083,8 +2156,18 @@
     var TOTAL_BUDGET = 13000;   // hard ceiling on how long the splash can hold
 
     async function getStatus(){
-      var started = Date.now();
-      for (var i = 0; i < ATTEMPTS.length; i++){
+      var started = Date.now(), first = 0;
+      // The request sent from the top of the page counts as the first attempt.
+      var early = window.GM_EARLY;
+      window.GM_EARLY = null;
+      if (early && early.promise && early.url === APPS_SCRIPT_URL) {
+        started = early.at; first = 1;
+        try {
+          var d0 = await early.promise;
+          if (isAnswer(d0)) return d0;
+        } catch (e) { /* aborted, offline, or not JSON: retry below */ }
+      }
+      for (var i = first; i < ATTEMPTS.length; i++){
         if (ATTEMPTS[i].wait) await sleep(ATTEMPTS[i].wait);
         var left = TOTAL_BUDGET - (Date.now() - started);
         if (left <= 0) break;

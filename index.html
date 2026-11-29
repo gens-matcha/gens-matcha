@@ -3,6 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Ask the sheet for open/closed straight away, while the rest of the page
+       is still loading, instead of only once it has finished. The code at the
+       bottom of the page picks up this answer (GM_EARLY) and only retries if
+       it failed. Keep URL the same as GM.SCRIPT_URL in outlets.js; if they
+       ever differ, the early answer is ignored and the page asks as before. -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <script>
+  (function(){
+    var URL = 'https://script.google.com/macros/s/AKfycbzTbXhy01ydd5YdaM5VCU--ddg58nnayKB5KZ0VDXRbWkWCPQLUVfgbMCjnZiDizNZA/exec';
+    window.GM_EARLY = null;
+    if (!window.fetch) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
+    var at = Date.now();
+    var p = fetch(URL + '?t=' + at, ctrl ? { method:'GET', cache:'no-store', signal: ctrl.signal } : { method:'GET', cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .finally(function(){ if (timer) clearTimeout(timer); });
+    p.catch(function(){});   // a failure is handled where it's awaited
+    window.GM_EARLY = { url: URL, at: at, promise: p };
+  })();
+  </script>
   <title>Gens Matcha</title>
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="../img/star.png" />
@@ -41,12 +64,11 @@
     #picker .pk-head{ font-style:italic; font-size:20px; color:var(--brown); margin:0 0 30px; }
 
     /* Cloth patches: one plaid swatch per outlet with frayed edges and a
-       loose fringe top and bottom, pinned with that outlet's craft star
-       button. Text sits on the cloth like embroidery. The ragged edges come
+       loose fringe top and bottom. Text sits on the cloth like embroidery. The ragged edges come
        from the SVG filters #gmFray / #gmFringe in the picker markup. */
     #picker .pk-list{ display:flex; justify-content:center; gap:26px; margin:0 auto 34px; flex-wrap:wrap; padding-top:8px; }
     .pk-card{ appearance:none; font-family:inherit; cursor:pointer; position:relative; isolation:isolate;
-      width:164px; padding:32px 14px 22px; border:0; border-radius:0; background:transparent;
+      width:164px; padding:26px 14px 24px; border:0; border-radius:0; background:transparent;
       color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:2px;
       transition:transform .2s ease;
       /* Punggol: soft butter yellow with white and pink checks, brown stitching */
@@ -78,7 +100,6 @@
       filter:url(#gmFringe); opacity:.9; }
     .pk-card[data-id="punggol"]{ transform:rotate(-3deg); }
     .pk-card[data-id="holland"]{ transform:rotate(2.5deg); }
-    .pk-card .pk-pin{ position:absolute; top:-17px; left:50%; width:32px; height:auto; margin-left:-16px; z-index:1; }
     .pk-card .pk-name, .pk-card .pk-addr, .pk-card .pk-stamp{
       text-shadow:0 1px 0 var(--ink-glow), 0 0 3px var(--ink-glow); }
     /* Embroidered name: filled with slanted satin-stitch threads, raised off the cloth */
@@ -163,7 +184,7 @@
     #closedOverlay .co-switch button:disabled{ cursor:default; }
     #closedOverlay .co-switch button:disabled img{ opacity:.3; transform:scale(.8) rotate(-8deg); }
     #closedOverlay .co-switch .co-soon{ font-size:12px; font-weight:400; letter-spacing:0; text-transform:none;
-      border:0; padding:0; color:#7A6A55; display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
+      border:0; padding:0; color:#7A6A55; display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; margin-top:8px; }
     #closedOverlay .co-switch .co-soon .soon-title{ font-size:12px; font-weight:600; letter-spacing:0; color:#7A6A55; }
     #closedOverlay .co-switch .co-soon .soon-when{ font-size:11px; font-weight:400; letter-spacing:0; color:#9C8B72; }
     #closedOverlay .co-switch button:focus{ outline:none; }
@@ -429,8 +450,14 @@
     }
     function isAnswer(d){ return !!d && (d.ok === true || (d.ok === undefined && typeof d.open === 'boolean')); }
     async function getStatus(){
-      var tries = [{ t:6000, w:0 }, { t:5000, w:400 }, { t:5000, w:900 }], started = Date.now();
-      for(var i = 0; i < tries.length; i++){
+      var tries = [{ t:6000, w:0 }, { t:5000, w:400 }, { t:5000, w:900 }], started = Date.now(), first = 0;
+      // The request sent from the top of the page counts as the first attempt.
+      var early = window.GM_EARLY; window.GM_EARLY = null;
+      if(early && early.promise && early.url === APPS_SCRIPT_URL){
+        started = early.at; first = 1;
+        try { var d0 = await early.promise; if(isAnswer(d0)) return d0; } catch(e){}
+      }
+      for(var i = first; i < tries.length; i++){
         if(tries[i].w) await sleep(tries[i].w);
         var left = 13000 - (Date.now() - started);
         if(left <= 0) break;
@@ -439,6 +466,32 @@
       return null;
     }
 
+
+    /* While they're choosing, quietly download the open outlets' pages in the
+       background so tapping Enter opens the menu straight from the phone's
+       cache. Only outlets that can be entered, and only once the picker is up,
+       so it never competes with anything the customer is waiting for.
+       Browsers that support prefetch keep the page for a few minutes; Safari
+       doesn't, so there an ordinary low-priority download fills its cache. */
+    function warmOutletPages(ids){
+      var link = document.createElement('link');
+      var canPrefetch = !!(link.relList && link.relList.supports && link.relList.supports('prefetch'));
+      function go(){
+        ids.forEach(function(id){
+          var url = GM.href(GM.OUTLETS[id].path);
+          try {
+            if(canPrefetch){
+              var l = document.createElement('link');
+              l.rel = 'prefetch'; l.href = url; l.as = 'document';
+              document.head.appendChild(l);
+            } else if(window.fetch){
+              fetch(url, { credentials: 'same-origin', priority: 'low' }).catch(function(){});
+            }
+          } catch(e){}
+        });
+      }
+      if(window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 300);
+    }
 
     function showPicker(st){
       var list = document.getElementById('pkList');
@@ -464,8 +517,7 @@
         b.type = 'button'; b.className = 'pk-card' + (soon ? ' soon' : ''); b.dataset.id = id;
         b.setAttribute('aria-pressed', 'false');
         b.disabled = !open;
-        b.innerHTML = '<img class="pk-pin" src="' + GM.ROOT + 'img/' + o.pin + '" alt="">'
-          + '<span class="pk-name">' + o.name + '</span>'
+        b.innerHTML = '<span class="pk-name">' + o.name + '</span>'
           + '<span class="pk-addr">' + o.short + '</span>'
           + '<span class="pk-stamp">' + (soon ? GM.soonLabelHTML(o) : open ? 'Open' : GM.backLabel(st.outlets[id].dates)) + '</span>';
         b.setAttribute('aria-label', o.name + ', ' + o.address + ', '
@@ -529,6 +581,7 @@
       }
       enter.addEventListener('click', go);
       document.getElementById('picker').style.display = 'block';
+      warmOutletPages(openIds);
     }
 
     function showBothClosed(st){
@@ -541,9 +594,10 @@
         if(GM.OUTLETS[id].comingSoon){
           var s = document.createElement('button');
           s.type = 'button'; s.disabled = true; s.dataset.id = id;
-          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
+          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.OUTLETS[id].address + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
           s.innerHTML = '<img src="' + GM.ROOT + 'img/' + GM.OUTLETS[id].star + '" alt=""><span>' + GM.OUTLETS[id].name
-            + '</span><span class="co-soon">' + GM.soonLabelHTML(GM.OUTLETS[id]) + '</span>';
+            + '</span><span class="co-baddr">' + GM.OUTLETS[id].address + '</span>'
+            + '<span class="co-soon">' + GM.soonLabelHTML(GM.OUTLETS[id]) + '</span>';
           sw.appendChild(s);
           return;
         }
