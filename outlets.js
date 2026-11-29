@@ -57,9 +57,9 @@
       grandOpening: {
         start: Date.parse('2026-12-03T14:30:00+08:00'),
         end:   Date.parse('2026-12-03T20:30:00+08:00'),
-        title: 'Grand opening',
+        title: 'Grand opening!',
         when:  'Thu 3 Dec · 2:30–8:30pm',
-        long:  'Grand opening Thursday 3 Dec, 2:30pm to 8:30pm'
+        long:  'Grand opening! Thursday 3 Dec, 2:30pm to 8:30pm'
       }
     }
   };
