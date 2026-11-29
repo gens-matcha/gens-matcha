@@ -163,7 +163,7 @@
     #closedOverlay .co-switch button:disabled{ cursor:default; }
     #closedOverlay .co-switch button:disabled img{ opacity:.3; transform:scale(.8) rotate(-8deg); }
     #closedOverlay .co-switch .co-soon{ font-size:12px; font-weight:400; letter-spacing:0; text-transform:none;
-      border:0; padding:0; color:#7A6A55; display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; }
+      border:0; padding:0; color:#7A6A55; display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.3; margin-top:8px; }
     #closedOverlay .co-switch .co-soon .soon-title{ font-size:12px; font-weight:600; letter-spacing:0; color:#7A6A55; }
     #closedOverlay .co-switch .co-soon .soon-when{ font-size:11px; font-weight:400; letter-spacing:0; color:#9C8B72; }
     #closedOverlay .co-switch button:focus{ outline:none; }
@@ -541,9 +541,10 @@
         if(GM.OUTLETS[id].comingSoon){
           var s = document.createElement('button');
           s.type = 'button'; s.disabled = true; s.dataset.id = id;
-          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
+          s.setAttribute('aria-label', GM.OUTLETS[id].name + ', ' + GM.OUTLETS[id].address + ', ' + GM.soonLabel(GM.OUTLETS[id], true));
           s.innerHTML = '<img src="' + GM.ROOT + 'img/' + GM.OUTLETS[id].star + '" alt=""><span>' + GM.OUTLETS[id].name
-            + '</span><span class="co-soon">' + GM.soonLabelHTML(GM.OUTLETS[id]) + '</span>';
+            + '</span><span class="co-baddr">' + GM.OUTLETS[id].address + '</span>'
+            + '<span class="co-soon">' + GM.soonLabelHTML(GM.OUTLETS[id]) + '</span>';
           sw.appendChild(s);
           return;
         }
