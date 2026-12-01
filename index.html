@@ -561,7 +561,8 @@
             groupsEl: sec.querySelector('.co-groups'),
             titleEl: sec.querySelector('.sched-title'),
             noteEl: sec.querySelector('.sched-note'),
-            sectionEl: sec
+            sectionEl: sec,
+            named: true
           });
           schedFor[id].render(st.outlets[id].dates);
         }
@@ -613,7 +614,8 @@
           groupsEl: sec.querySelector('.co-groups'),
           titleEl: sec.querySelector('.sched-title'),
           noteEl: sec.querySelector('.sched-note'),
-          sectionEl: sec
+          sectionEl: sec,
+          named: true
         }).render(st.outlets[id].dates);
 
         var b = document.createElement('button');
