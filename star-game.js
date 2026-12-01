@@ -83,6 +83,9 @@
     + '#sgOverlay .sg-curve svg{display:block;width:100%;height:auto;overflow:visible;}'
     + '#sgOverlay .sg-note{font-size:13px;line-height:1.45;color:var(--green-soft,#5B7A63);margin:6px 0 0;}'
     + '#sgOverlay .sg-note b{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-overall{margin:0 0 14px;}'
+    + '#sgOverlay .sg-level{font-size:13px;font-weight:700;color:var(--green-deep,#1F3B2C);white-space:nowrap;}'
+    + '#sgOverlay .sg-again{margin:0 0 14px;font-size:14px;}'
     + '#sgOverlay .sg-rank{font-size:17px;font-weight:700;color:var(--green-deep,#1F3B2C);margin:8px 0 2px;}'
     + '#sgOverlay .sg-tries-list{margin:0 0 8px;text-align:left;}'
     + '#sgOverlay .sg-try{background:var(--tint,#EEF3EA);border:1px solid var(--line,#E2D9C9);border-radius:3px;padding:10px 10px 6px;margin:0 0 8px;}'
@@ -491,29 +494,87 @@
     body.querySelector('#sgBack').addEventListener('click', close);
   }
 
-  // The 3 tries, each with its own crowd: a round of 9 and a round of 137
-  // can't share one curve. Best try = the one that beat the most people.
+  // ---- The overall score -------------------------------------------------------------
+  // How hard a round is = the share of people who don't get it exactly
+  // (a 9-star round is ~0.15, anything past ~30 is ~1). Each round's
+  // "beat X%" counts in proportion to that, so nailing an easy round is
+  // worth little and a good guess on a big one is worth a lot.
+  function difficulty(crowd) { return Math.max(0.05, 1 - crowd.p(crowd.n)); }
+  function weighted(beats, ws) {
+    var t = 0, w = 0;
+    for (var i = 0; i < beats.length; i++) { t += beats[i] * ws[i]; w += ws[i]; }
+    return w ? t / w : 0;
+  }
+
+  // Plays the same rounds with a pretend crowd of 4000: each person guesses
+  // every round from that round's crowd, and gets the same weighted score.
+  // Returns where the player lands among them, plus the crowd's scores.
+  function overallVsCrowd(rounds, mine) {
+    var tables = rounds.map(function (r) {
+      var c = r.crowd, hi = Math.max(c.top, c.n) * 2 + 10, cdf = [], beat = [], run = 0;
+      for (var k = 1; k <= hi; k++) { run += c.p(k); cdf.push(run); beat.push(closerThan(c, k)); }
+      return { cdf: cdf, beat: beat };
+    });
+    var ws = rounds.map(function (r) { return r.w; }), seed = 12345, scores = [];
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }   // same crowd every time
+    for (var i = 0; i < 4000; i++) {
+      var b = tables.map(function (t) {
+        var u = rnd() * t.cdf[t.cdf.length - 1], lo = 0, hi = t.cdf.length - 1;
+        while (lo < hi) { var mid = (lo + hi) >> 1; if (t.cdf[mid] < u) lo = mid + 1; else hi = mid; }
+        return t.beat[lo];
+      });
+      scores.push(weighted(b, ws));
+    }
+    var below = 0, tie = 0;
+    scores.forEach(function (x) { if (x < mine - 0.25) below++; else if (x <= mine + 0.25) tie++; });
+    return { better: Math.max(0, Math.min(99, Math.round(100 * (below + tie / 2) / scores.length))), scores: scores };
+  }
+
+  // The crowd's overall scores as bars (0-100), the player as the star.
+  function overallSvg(scores, mine) {
+    var CW = 320, CH = 128, base = CH - 30, top = 22, nb = 25, bins = [];
+    for (var i = 0; i < nb; i++) bins.push(0);
+    scores.forEach(function (x) { bins[Math.min(nb - 1, Math.floor(x / (100 / nb)))]++; });
+    var maxB = Math.max.apply(null, bins) || 1, bw = (CW - 12) / nb, mi = Math.min(nb - 1, Math.floor(mine / (100 / nb)));
+    var out = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your overall score among everyone’s">';
+    bins.forEach(function (c, i) {
+      var h = Math.max(c ? 1.5 : 0, (base - top) * c / maxB);
+      out += '<rect x="' + (6 + i * bw + 0.7).toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + (bw - 1.4).toFixed(1) + '" height="' + h.toFixed(1)
+        + '" rx="1" fill="' + (i === mi ? 'var(--green-deep,#1F3B2C)' : 'var(--green-soft,#5B7A63)') + '"' + (i === mi ? '' : ' fill-opacity=".45"') + '/>';
+    });
+    var mx = 6 + (mi + 0.5) * bw, mh = (base - top) * bins[mi] / maxB;
+    out += '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="var(--green-soft,#5B7A63)"/>'
+      + marker(mx, Math.max(top - 2, base - mh - 11))
+      + '<text x="' + Math.min(CW - 40, Math.max(40, mx)) + '" y="' + (base + 17) + '" text-anchor="middle" font-size="13" font-weight="700" fill="var(--brown,#4A3324)">You</text>'
+      + '<text x="8" y="' + (CH - 2) + '" font-size="12" fill="var(--green-soft,#5B7A63)">← further off</text>'
+      + '<text x="' + (CW - 8) + '" y="' + (CH - 2) + '" text-anchor="end" font-size="12" fill="var(--green-soft,#5B7A63)">closer →</text>';
+    return out + '</svg>';
+  }
+
+  function levelOf(w) { return w < 0.5 ? 'Easy' : w < 0.9 ? 'Medium' : 'Hard'; }
+
+  // The 3-tries screen: one overall score, weighted by difficulty, on one
+  // curve of how a crowd playing the same rounds would score.
   function showSummary() {
     stopTimer();
-    var list = getTries(key).map(function (t) {
+    var rounds = getTries(key).map(function (t) {
       var c = makeCrowd(t.answer, t.layout);
-      return { t: t, crowd: c, beat: t.beat != null ? t.beat : closerThan(c, t.guess) };
+      return { t: t, crowd: c, w: difficulty(c), beat: closerThan(c, t.guess) };
     });
-    var best = 0;
-    list.forEach(function (r, i) { if (r.beat > list[best].beat) best = i; });
+    if (!rounds.length) return showIntro();
+    var mine = weighted(rounds.map(function (r) { return r.beat; }), rounds.map(function (r) { return r.w; }));
+    var vs = overallVsCrowd(rounds, mine);
     body.innerHTML = ''
       + '<p class="sg-head">That’s your ' + MAX_TRIES + ' tries!</p>'
-      + (list.length ? '<p class="sg-body">Your best: ' + (list[best].t.guess === list[best].t.answer
-          ? '<b>spot on</b> with ' + list[best].t.answer + ' stars'
-          : 'closer than <b>' + list[best].beat + '%</b> of people') + '. Come back with your next order for 3 more.</p>' : '')
-      + '<div class="sg-tries-list">' + list.map(function (r, i) {
+      + '<p class="sg-verdict sg-overall">Better than ' + vs.better + '% of people</p>'
+      + '<div class="sg-curve">' + overallSvg(vs.scores, mine)
+      + '<p class="sg-note" style="margin-top:12px">Your overall score, with harder rounds counting for more, against everyone who could have played the same three rounds.</p></div>'
+      + '<ul class="sg-list">' + rounds.map(function (r, i) {
           var o = Math.abs(r.t.guess - r.t.answer);
-          return '<div class="sg-try' + (i === best ? ' best' : '') + '">'
-            + '<p class="sg-try-line"><span>#' + (i + 1) + ': <b>' + r.t.answer + '</b> stars, you said <b>' + r.t.guess + '</b>'
-            + (o ? ' (' + o + ' off)' : ' (exact!)') + '</span><span class="sg-try-beat">' + (o ? 'beat ' + r.beat + '%' : 'exact') + '</span></p>'
-            + crowdSvg(r.crowd, r.t.guess, { small: true }) + '</div>';
-        }).join('') + '</div>'
-      + '<p class="sg-note sg-key">Bars: what people usually guess. Dark bar: the answer. Star: you. Beat = share of people you were closer than.</p>'
+          return '<li><span>#' + (i + 1) + ' <b>' + r.t.answer + '</b> stars, you said <b>' + r.t.guess + '</b>' + (o ? '' : ' ✔') + '</span>'
+            + '<span class="sg-level">' + levelOf(r.w) + '</span></li>';
+        }).join('') + '</ul>'
+      + '<p class="sg-body sg-again">Come back with your next order for 3 more.</p>'
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }
