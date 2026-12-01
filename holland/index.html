@@ -809,6 +809,13 @@
         <p class="so-note-body">Look up <b id="soStarName">&mdash;</b> to find yours in the sky.</p>
       </div>
 
+      <!-- Star Light, a game for the wait (/star-game.js). Shown only at the
+           outlets in STAR_GAME_OUTLETS, further down. -->
+      <div class="so-game" id="soGame" hidden>
+        <p class="so-game-title">Waiting for your drink?</p>
+        <button type="button" class="so-game-btn" id="soPlay" data-outlet="">Play Star Light</button>
+      </div>
+
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
   </div>
@@ -2040,6 +2047,25 @@
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     setTimeout(function(){ if(successOverlay.style.opacity === '0') successOverlay.style.display = 'none'; }, 450);
+  }
+
+  // ---- Star Light (the waiting game) ----
+  // Switched on per outlet here. Elsewhere the card stays hidden and
+  // star-game.js is never loaded.
+  const STAR_GAME_OUTLETS = ['holland'];
+  if(STAR_GAME_OUTLETS.indexOf(OUTLET_ID) !== -1){
+    const soGame = document.getElementById('soGame');
+    const soPlayBtn = document.getElementById('soPlay');
+    const sg = document.createElement('script');
+    sg.src = '/star-game.js'; sg.defer = true;
+    document.body.appendChild(sg);
+    if(soGame) soGame.hidden = false;
+    if(soPlayBtn) soPlayBtn.dataset.outlet = OUTLET_ID;   // plaid in the outlet's own cloth
+    if(soPlayBtn){
+      soPlayBtn.addEventListener('click', ()=>{
+        if(window.StarGame) window.StarGame.open({ key: soRef.textContent, label: 'Ready around ' + soTime.textContent });
+      });
+    }
   }
 
   if(soCopyBtn){
