@@ -230,6 +230,7 @@
 
     var groupsEl  = opts.groupsEl;
     var titleEl   = opts.titleEl;
+    var named     = opts.named;      // heading says whose dates: "Punggol open in December"
     var noteEl    = opts.noteEl;
     var sectionEl = opts.sectionEl;
     var openMenu = null;
@@ -303,7 +304,7 @@
       items.sort(function(a,b){ return a.start - b.start; });
 
       var hm = items.length ? items[0].m : (new Date().getMonth() + 1);
-      if(titleEl) titleEl.textContent = "Open in " + MONTH_FULL[hm-1];
+      if(titleEl) titleEl.textContent = (named ? outlet.name + " open in " : "Open in ") + MONTH_FULL[hm-1];
 
       var nextItem = null;
       for(var i=0;i<items.length;i++){ if(!isPast(items[i])){ nextItem = items[i]; break; } }
