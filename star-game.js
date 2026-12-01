@@ -117,10 +117,24 @@
     return list;
   }
 
-  // A fresh sprinkle: how many is random (fewer more often), sizes and colours
-  // are mixed, and no two stars touch so every one can be counted.
-  function makeSprinkle() {
-    var want = MIN_STARS + Math.floor(Math.pow(Math.random(), 1.3) * (MAX_STARS - MIN_STARS + 1));
+  // The 3 tries of an order get one small, one medium and one large round,
+  // in a random order, so they never all feel the same.
+  var SIZES = [[MIN_STARS, 15], [16, 26], [27, MAX_STARS]];
+  function pickSize(done) {
+    var used = done.map(function (t) {
+      for (var i = 0; i < SIZES.length; i++) if (t.answer <= SIZES[i][1]) return i;
+      return SIZES.length - 1;
+    });
+    var open = [];
+    for (var i = 0; i < SIZES.length; i++) if (used.indexOf(i) === -1) open.push(i);
+    if (!open.length) open = [0, 1, 2];
+    var b = SIZES[open[Math.floor(Math.random() * open.length)]];
+    return b[0] + Math.floor(Math.random() * (b[1] - b[0] + 1));
+  }
+
+  // A fresh sprinkle of `want` stars: sizes and colours mixed, and no two
+  // stars touch so every one can be counted.
+  function makeSprinkle(want) {
     var stars = [], tries = 0;
     while (stars.length < want && tries < 6000) {
       tries++;
@@ -293,7 +307,7 @@
   function showLook() {
     stopTimer();
     if (!left()) return showSummary();
-    stars = makeSprinkle();
+    stars = makeSprinkle(pickSize(getTries(key)));
     var mine = stars;
     body.innerHTML = ''
       + '<p class="sg-head">Count the stars!</p>'
