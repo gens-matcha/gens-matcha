@@ -211,7 +211,7 @@
   var SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbz55iqJRwAESzehIdPdpMGnHiT2svGV0HbJ1D8aFEoJAyR_JdYmvB8dSq-KIr3S4WWZ/exec';
   var COUNTER_URL = SCRIPT_URL + '?action=counter';
 
-  var POLL_MS      = 5000;              // how often we ask the sheet
+  var POLL_MS      = 1500;              // pause after each answer before asking again
   var HOLD_MS      = 10 * 60 * 1000;    // a ready number stays up this long
   var STALE_MS     = 45 * 1000;         // no answer for this long = say so
   var SEEN_KEY     = 'gm_counter_ready_seen_mercuryfest';
@@ -457,7 +457,14 @@
     statusEl.className = stale ? 'stale' : '';
   }
 
+  /* One ask at a time: the next one starts POLL_MS after the last answer, so
+     a slow reply from Google never stacks requests up behind it. With the
+     script refreshing its answer the moment Done is ticked, a number moves
+     to Ready on the board about 2-3 seconds after the tick. */
+  var busy = false;
   async function tick(){
+    if (busy) return;
+    busy = true;
     try {
       var res  = await fetch(COUNTER_URL + '&t=' + Date.now(), { cache:'no-store' });
       var data = await res.json();
@@ -471,7 +478,11 @@
     } catch(e){
       // Leave the last good board up; a blank screen would read as "all done".
     }
+    busy = false;
     setStatus();
+  }
+  function loop(){
+    tick().then(function(){ setTimeout(loop, POLL_MS); }, function(){ setTimeout(loop, POLL_MS); });
   }
 
   // Tablets sleep. Ask them not to, and ask again when they wake.
@@ -489,8 +500,8 @@
   });
 
   keepAwake();
-  tick();
-  setInterval(tick, POLL_MS);
+  loop();
+  setInterval(setStatus, 5000);   // keeps "updated 10:07" / "reconnecting…" current
 })();
 </script>
 </body>
