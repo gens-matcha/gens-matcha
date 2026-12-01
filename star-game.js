@@ -1,10 +1,13 @@
 /* ==========================================================================
    Star Count: a little game for the wait after ordering (Holland for now).
 
-   A sprinkle of confetti stars flashes for 5 seconds; the customer guesses
-   how many there were, then sees their guess on a bell curve around the
-   answer. Every round is a fresh random sprinkle, and each order gets
-   3 goes (the first try + 2 more).
+   Stars flash for 5 seconds; the customer guesses how many there were,
+   then sees their guess on a curve of how people usually guess. Every
+   round is freshly made: a random count (6-45, never within 6 of an
+   earlier round in the same order) in a layout the order hasn't had yet
+   (scatter, clumps, grid, mirror, giants). Each order gets 3 goes.
+   The curve is a model from studies of judging counts at a glance (see
+   typicalGuess); it isn't anyone's real guesses, as none are saved.
 
    Nothing is sent anywhere: the game runs entirely on the phone. Tries are
    remembered on the phone per order ref, so closing and reopening the
@@ -20,7 +23,7 @@
 
   var LOOK_SECONDS = 5;
   var MAX_TRIES = 3;
-  var MIN_STARS = 8, MAX_STARS = 40;
+  var MIN_STARS = 6, MAX_STARS = 45;
   var TRIES_KEY = 'gm_star_game_tries_v1';
   var W = 400, H = 300;   // the picture's box
   var STAR_PATH = 'M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z';
@@ -117,36 +120,106 @@
     return list;
   }
 
-  // The 3 tries of an order get one small, one medium and one large round,
-  // in a random order, so they never all feel the same.
-  var SIZES = [[MIN_STARS, 15], [16, 26], [27, MAX_STARS]];
-  function pickSize(done) {
-    var used = done.map(function (t) {
-      for (var i = 0; i < SIZES.length; i++) if (t.answer <= SIZES[i][1]) return i;
-      return SIZES.length - 1;
-    });
-    var open = [];
-    for (var i = 0; i < SIZES.length; i++) if (used.indexOf(i) === -1) open.push(i);
-    if (!open.length) open = [0, 1, 2];
-    var b = SIZES[open[Math.floor(Math.random() * open.length)]];
-    return b[0] + Math.floor(Math.random() * (b[1] - b[0] + 1));
+  // ---- Making a round ------------------------------------------------------------
+  // How many: any number from MIN_STARS to MAX_STARS, but never within 6 of
+  // a count this order already had, so the 3 tries don't feel alike.
+  function pickCount(done) {
+    for (var t = 0; t < 50; t++) {
+      var n = MIN_STARS + Math.floor(Math.random() * (MAX_STARS - MIN_STARS + 1));
+      if (!done.some(function (d) { return Math.abs(d.answer - n) < 6; })) return n;
+    }
+    return MIN_STARS + Math.floor(Math.random() * (MAX_STARS - MIN_STARS + 1));
   }
 
-  // A fresh sprinkle of `want` stars: sizes and colours mixed, and no two
-  // stars touch so every one can be counted.
-  function makeSprinkle(want) {
-    var stars = [], tries = 0;
-    while (stars.length < want && tries < 6000) {
-      tries++;
-      var r = rand(7, want > 28 ? 15 : 19);   // outer radius; smaller when there are lots
-      var x = rand(r + 8, W - r - 8), y = rand(r + 8, H - r - 8), ok = true;
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i], dx = s.x - x, dy = s.y - y;
-        if (dx * dx + dy * dy < Math.pow(s.r + r + 7, 2)) { ok = false; break; }
-      }
-      if (ok) stars.push({ x: x, y: y, r: r, rot: Math.round(rand(-36, 36)), c: COLORS[Math.floor(Math.random() * COLORS.length)] });
+  // How they're laid out. Each one fools the eye in its own way, and `bias`
+  // is how much it moves the usual guess (see guessDensity):
+  //   scatter  plain random sprinkle (the baseline)
+  //   clumps   bunched in same-colour groups: bunched and grouped stars
+  //            look like fewer (Krueger 1972; grouping by proximity and colour)
+  //   grid     evenly spaced: regular arrays look like more
+  //            (the regular-random numerosity illusion, Ginsburg 1976)
+  //   mirror   mirror-symmetric: symmetric arrays look like fewer
+  //   giants   a few huge stars among tiny ones (no known pull either way,
+  //            just harder to count)
+  var LAYOUTS = {
+    scatter: { bias: 1.00, note: '' },
+    clumps:  { bias: 0.86, note: 'Bunched-up stars look like fewer, so' },
+    grid:    { bias: 1.10, note: 'Neat, even spacing looks like more, so' },
+    mirror:  { bias: 0.92, note: 'Mirror patterns look like fewer, so' },
+    giants:  { bias: 1.00, note: '' }
+  };
+  var LAYOUT_IDS = Object.keys(LAYOUTS);
+
+  // A layout this order hasn't had yet, picked at random.
+  function pickLayout(done) {
+    var used = done.map(function (d) { return d.layout; });
+    var open = LAYOUT_IDS.filter(function (id) { return used.indexOf(id) === -1; });
+    if (!open.length) open = LAYOUT_IDS;
+    return open[Math.floor(Math.random() * open.length)];
+  }
+
+  function pickColor() { return COLORS[Math.floor(Math.random() * COLORS.length)]; }
+
+  // Adds a star if it fits inside the card and touches no other star.
+  function fits(stars, x, y, r) {
+    if (x < r + 8 || x > W - r - 8 || y < r + 8 || y > H - r - 8) return false;
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], dx = s.x - x, dy = s.y - y;
+      if (dx * dx + dy * dy < Math.pow(s.r + r + 6, 2)) return false;
     }
-    return stars;   // the answer is however many actually landed
+    return true;
+  }
+  function put(stars, x, y, r, c) {
+    if (!fits(stars, x, y, r)) return false;
+    stars.push({ x: x, y: y, r: r, rot: Math.round(rand(-36, 36)), c: c || pickColor() });
+    return true;
+  }
+  function gauss() { return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); }
+
+  // A fresh round of `want` stars in the given layout. The answer is however
+  // many actually landed (almost always `want`).
+  function makeRound(want, layout) {
+    var stars = [], t = 0, small = want > 28;
+    if (layout === 'clumps') {
+      var k = Math.min(5, Math.max(2, Math.round(want / 8))), centres = [];
+      while (centres.length < k && t++ < 500) {
+        var cx = rand(70, W - 70), cy = rand(60, H - 60);
+        if (centres.every(function (c) { return Math.hypot(c.x - cx, c.y - cy) > 120; })) centres.push({ x: cx, y: cy, c: COLORS[centres.length % COLORS.length] });
+      }
+      t = 0;
+      while (stars.length < want && t++ < 8000) {
+        var c = centres[stars.length % centres.length], spread = 18 + 3 * Math.sqrt(want / k) + t / 400;
+        put(stars, c.x + gauss() * spread, c.y + gauss() * spread, rand(6, small ? 11 : 14), c.c);
+      }
+    } else if (layout === 'grid') {
+      var cols = Math.ceil(Math.sqrt(want * W / H)), rows = Math.ceil(want / cols);
+      var cw = (W - 30) / cols, ch = (H - 30) / rows, r = Math.min(cw, ch) * 0.22, cells = [];
+      for (var i = 0; i < cols * rows; i++) cells.push(i);
+      cells.sort(function () { return Math.random() - 0.5; });
+      cells.slice(0, want).forEach(function (i) {
+        var gx = 15 + cw * (i % cols + 0.5), gy = 15 + ch * (Math.floor(i / cols) + 0.5);
+        stars.push({ x: gx + rand(-4, 4), y: gy + rand(-4, 4), r: r * rand(0.85, 1.1), rot: Math.round(rand(-36, 36)), c: pickColor() });
+      });
+    } else if (layout === 'mirror') {
+      var half = Math.floor(want / 2), mid = W / 2;
+      if (want % 2) put(stars, mid, rand(30, H - 30), rand(8, 13));
+      while (stars.length < want - 1 && t++ < 6000) {
+        var r2 = rand(7, small ? 14 : 18), x = rand(r2 + 8, mid - r2 - 4), y = rand(r2 + 8, H - r2 - 8), mx = 2 * mid - x;
+        if (fits(stars, x, y, r2) && fits(stars.concat([{ x: x, y: y, r: r2 }]), mx, y, r2)) {
+          var col = pickColor(), rot = Math.round(rand(-36, 36));
+          stars.push({ x: x, y: y, r: r2, rot: rot, c: col }, { x: mx, y: y, r: r2, rot: -rot, c: col });
+        }
+      }
+      if (stars.length < want) put(stars, mid, rand(30, H - 30), 7);
+    } else if (layout === 'giants') {
+      var big = 2 + Math.floor(Math.random() * 3);
+      while (stars.length < Math.min(big, want) && t++ < 2000) put(stars, rand(40, W - 40), rand(40, H - 40), rand(26, 34));
+      t = 0;
+      while (stars.length < want && t++ < 8000) put(stars, rand(0, W), rand(0, H), rand(5, 8));
+    } else {
+      while (stars.length < want && t++ < 6000) put(stars, rand(0, W), rand(0, H), rand(7, small ? 15 : 19));
+    }
+    return stars;
   }
 
   function sprinkleSvg(stars, animate) {
@@ -170,19 +243,29 @@
   }
 
   // ---- How people usually guess -----------------------------------------------------
-  // From a quick flash, small sets get counted right but bigger ones get
-  // underestimated, more so the bigger they are, and guesses spread wider.
-  // So the curve peaks at the usual guess, not at the answer: e.g. 8 -> 8,
-  // 24 -> about 19, 40 -> about 28. Shape is log-normal (a longer tail on
-  // the high side), which is how such guesses spread.
-  function typicalGuess(a) { return a <= 8 ? a : 8 * Math.pow(a / 8, 0.78); }
-  function spreadLog(a) { return Math.min(0.26, 0.08 + 0.006 * Math.max(0, a - 6)); }
-  // How common a guess of x is (1 at the peak).
-  function guessDensity(a, x) {
+  // Built from what studies of guessing counts at a glance found:
+  //  - Up to about 20 things, the usual guess is close to right; past about
+  //    20 people guess more and more too low (a power curve with an exponent
+  //    of about 0.75). Krueger 1972/1982; Krueger & co. "second elbow" (2019).
+  //  - With 5 seconds a handful can simply be counted, so very small rounds
+  //    are nearly always right.
+  //  - Guesses spread in proportion to their size (Weber's law), about +/-20%
+  //    once there are too many to count, on a log-normal shape.
+  //  - The layout moves the usual guess (LAYOUTS bias above).
+  function typicalGuess(n, layout) {
+    var m = n <= 20 ? Math.pow(n, 0.98) : Math.pow(20, 0.98) * Math.pow(n / 20, 0.75);
+    var bias = (LAYOUTS[layout] || LAYOUTS.scatter).bias;
+    // the pull grows as counting gets harder (tiny sets get counted whatever the layout)
+    var w = Math.min(1, Math.max(0, (n - 6) / 14));
+    return m * (1 + (bias - 1) * w);
+  }
+  function spreadLog(n) { return n <= 5 ? 0.04 : Math.min(0.2, 0.04 + 0.016 * (n - 5)); }
+  // How common a guess of x is for n stars in that layout (1 at the peak).
+  function guessDensity(n, x, layout) {
     if (x <= 0) return 0;
-    var m = Math.log(typicalGuess(a)), sd = spreadLog(a);
+    var m = Math.log(typicalGuess(n, layout)), sd = spreadLog(n);
     var z = (Math.log(x) - m) / sd;
-    var peak = Math.exp(m - sd * sd);                 // where a log-normal density tops out
+    var peak = Math.exp(m - sd * sd);                 // where a log-normal tops out
     var zp = (Math.log(peak) - m) / sd;
     return Math.exp(-0.5 * z * z) / x / (Math.exp(-0.5 * zp * zp) / peak);
   }
@@ -194,12 +277,12 @@
   }
 
   // One round: the curve of usual guesses, the answer as a line, the guess as a star.
-  function curveSvg(answer, mine) {
+  function curveSvg(answer, mine, layout) {
     var CW = 320, CH = 132, base = CH - 26, top = 32;
-    var m = typicalGuess(answer), sd = spreadLog(answer);
+    var m = typicalGuess(answer, layout), sd = spreadLog(answer);
     var lo = Math.max(0, Math.floor(Math.min(m * Math.exp(-2.8 * sd), mine, answer) - 2));
     var hi = Math.ceil(Math.max(m * Math.exp(2.8 * sd), mine, answer) + 2);
-    function f(x) { return guessDensity(answer, x); }
+    function f(x) { return guessDensity(answer, x, layout); }
     function X(v) { return 6 + (CW - 12) * (v - lo) / (hi - lo); }
     function Y(d) { return base - (base - top) * d; }
     var c = curvePath(f, lo, hi, X, Y);
@@ -228,7 +311,7 @@
     var offs = list.map(function (t) { return Math.round(100 * (t.guess - t.answer) / t.answer); });
     function f(pct) {
       var r = 1 + pct / 100, t = 0;
-      list.forEach(function (x) { t += guessDensity(x.answer, r * x.answer) * x.answer; });
+      list.forEach(function (x) { t += guessDensity(x.answer, r * x.answer, x.layout) * x.answer; });
       return t;
     }
     var lo = Math.min(-70, Math.min.apply(null, offs) - 10), hi = Math.max(60, Math.max.apply(null, offs) + 10);
@@ -261,6 +344,13 @@
     return out + '</svg>';
   }
 
+  function noteFor(answer, layout) {
+    var m = Math.round(typicalGuess(answer, layout));
+    if (Math.abs(m - answer) <= 1 && answer <= 12) return 'Most people count this many right.';
+    var why = (LAYOUTS[layout] || {}).note;
+    return (why ? why + ' most' : 'Most') + ' people guess around <b>' + m + '</b> for this one.';
+  }
+
   function verdict(answer, mine) {
     var off = Math.abs(mine - answer), pct = off / answer;
     if (off === 0) return 'Bullseye!';
@@ -272,7 +362,7 @@
   }
 
   // ---- the overlay -------------------------------------------------------------------
-  var overlay, body, key = '', stars = null, tick = null, lastFocus = null;
+  var overlay, body, key = '', stars = null, layout = 'scatter', tick = null, lastFocus = null;
 
   function build() {
     if (overlay) return;
@@ -307,7 +397,9 @@
   function showLook() {
     stopTimer();
     if (!left()) return showSummary();
-    stars = makeSprinkle(pickSize(getTries(key)));
+    var done = getTries(key);
+    layout = pickLayout(done);
+    stars = makeRound(pickCount(done), layout);
     var mine = stars;
     body.innerHTML = ''
       + '<p class="sg-head">Count the stars!</p>'
@@ -351,16 +443,15 @@
 
   function showResult(mine) {
     var answer = stars.length, off = Math.abs(mine - answer);
-    addTry(key, { answer: answer, guess: mine });
+    addTry(key, { answer: answer, guess: mine, layout: layout });
     var n = left();
     body.innerHTML = ''
       + '<p class="sg-verdict">' + verdict(answer, mine) + '</p>'
       + '<p class="sg-facts">There were <b>' + answer + ' stars</b>. You guessed <b>' + mine + '</b>'
       + (off ? ', ' + off + ' too ' + (mine > answer ? 'many' : 'few') : ', exactly right') + '.</p>'
       + '<div class="sg-stage">' + sprinkleSvg(stars, false) + '<span class="sg-count">' + answer + '</span></div>'
-      + '<div class="sg-curve">' + curveSvg(answer, mine)
-      + '<p class="sg-note">' + (answer <= 8 ? 'Most people count this many right.'
-          : 'Most people guess around <b>' + Math.round(typicalGuess(answer)) + '</b> for this many.') + '</p></div>'
+      + '<div class="sg-curve">' + curveSvg(answer, mine, layout)
+      + '<p class="sg-note">' + noteFor(answer, layout) + '</p></div>'
       + (n ? '<button type="button" class="sg-btn" id="sgAgain">Try again (' + n + ' left)</button>'
            : '<button type="button" class="sg-btn" id="sgAgain">See my scores</button>')
       + '<button type="button" class="sg-btn ghost" id="sgBack">Back to my order</button>';
