@@ -204,12 +204,12 @@
 (function(){
   'use strict';
 
-  /* ---- The main sheet's /exec URL (same as GM.SCRIPT_URL in outlets.js) ----
-     ?action=counter&outlet=mercuryfest answers with today's Mercury Fest
-     orders: { ok, preparing:[numbers], ready:[numbers] }. An order is
-     "preparing" until its Done box is ticked in Orders-MercuryFest, then
-     "ready". */
-  var COUNTER_URL = 'https://script.google.com/macros/s/AKfycbzTbXhy01ydd5YdaM5VCU--ddg58nnayKB5KZ0VDXRbWkWCPQLUVfgbMCjnZiDizNZA/exec?action=counter&outlet=mercuryfest';
+  /* ---- Paste the Mercury Fest script's /exec URL here (mercuryfest-code.gs) ----
+     The same link goes in MF_SCRIPT_URL at the top of mercuryfest/index.html.
+     ?action=counter answers with today's orders: { ok, preparing, ready }.
+     An order is "preparing" until its Done box is ticked in the Orders tab. */
+  var SCRIPT_URL  = 'PASTE-MERCURY-FEST-EXEC-URL-HERE';
+  var COUNTER_URL = SCRIPT_URL + '?action=counter';
 
   var POLL_MS      = 5000;              // how often we ask the sheet
   var HOLD_MS      = 10 * 60 * 1000;    // a ready number stays up this long

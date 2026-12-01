@@ -1,9 +1,7 @@
 /* ============================================================
    Shared by the outlet picker (index.html) and the
-   outlet sites (punggol/, holland/, mercuryfest/). Holland is comingSoon
-   until its grand opening starts: shown greyed out in the picker, never open.
-   Mercury Fest is a pop-up: it has its own page and counter board but is
-   left out of the picker (GM.ORDER); GM.ALL lists every outlet.
+   outlet sites (punggol/, holland/). Holland is comingSoon until its
+   grand opening starts: shown greyed out in the picker, never open.
 
    - OUTLETS: everything that differs between the two outlets
      apart from the menu (the menu lives in each outlet page).
@@ -63,25 +61,6 @@
         when:  'Thu 3 Dec · 2:30–8:30pm',
         long:  'Grand opening! Thursday 3 Dec, 2:30pm to 8:30pm'
       }
-    },
-    // Pop-up at Mercury Fest. Reached only at /mercuryfest (QR code at the stall),
-    // never from the picker. Differences from the shops:
-    //   popup:    closed screen stays on its own page; no "switch outlet" links
-    //   numbered: no pickup time; the sheet hands out an order number that
-    //             shows on the counter board (mercuryfest/counter/)
-    //   loyalty:  false = no loyalty card (progress bar, prompt, free cup)
-    //   specialTitle: the menu heading for its specialty drinks
-    // TODO: fill in the venue and address once confirmed.
-    mercuryfest: {
-      id: 'mercuryfest', name: 'Mercury Fest', path: 'mercuryfest/',
-      address: 'Mercury Fest',
-      pickup: "the Gen's Matcha cart",
-      star: 'Star-Punggol.webp',
-      short: 'Mercury Fest',
-      popup: true,
-      numbered: true,
-      loyalty: false,      // no "every 6th order" card at a pop-up
-      specialTitle: 'Mercury Fest Specials'
     }
   };
   // An outlet is "coming soon" until its grand opening starts.
@@ -100,8 +79,7 @@
     return '<span class="soon-title">' + o.grandOpening.title + '</span>'
          + '<span class="soon-when">' + o.grandOpening.when + '</span>';
   };
-  GM.ORDER = ['punggol', 'holland'];                  // the picker's outlets
-  GM.ALL   = ['punggol', 'holland', 'mercuryfest'];   // every outlet the sheet reports on
+  GM.ORDER = ['punggol', 'holland'];
   GM.other = function(id){ return id === 'punggol' ? 'holland' : 'punggol'; };
 
   // ---- The Apps Script ------------------------------------------------------
@@ -117,11 +95,11 @@
      are read as Punggol's and Holland reads as closed. */
   GM.normalizeStatus = function(s){
     var out = { ok: !!s, outlets: {} };
-    GM.ALL.forEach(function(id){ out.outlets[id] = { open: false, dates: [], soldOut: [], soldOutMilks: [] }; });
+    GM.ORDER.forEach(function(id){ out.outlets[id] = { open: false, dates: [], soldOut: [], soldOutMilks: [] }; });
     if(!s) return out;
     function arr(v){ return Array.isArray(v) ? v : []; }
     if(s.outlets && typeof s.outlets === 'object'){
-      GM.ALL.forEach(function(id){
+      GM.ORDER.forEach(function(id){
         var o = s.outlets[id] || {};
         out.outlets[id] = { open: o.open === true, dates: arr(o.dates),
                             soldOut: arr(o.soldOut), soldOutMilks: arr(o.soldOutMilks) };
@@ -131,7 +109,7 @@
                               soldOut: arr(s.soldOut), soldOutMilks: arr(s.soldOutMilks) };
     }
     // Coming-soon outlets are never open, whatever the sheet says.
-    GM.ALL.forEach(function(id){ if(GM.OUTLETS[id].comingSoon) out.outlets[id].open = false; });
+    GM.ORDER.forEach(function(id){ if(GM.OUTLETS[id].comingSoon) out.outlets[id].open = false; });
     return out;
   };
 

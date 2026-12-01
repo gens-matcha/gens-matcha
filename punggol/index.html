@@ -946,9 +946,6 @@
   // The loyalty rule, in one place. REWARD_AFTER completed orders earns a free
   // drink on the next one, so the card has REWARD_AFTER + 1 slots.
   const REWARD_AFTER = 5;
-  // Pop-ups (loyalty:false in outlets.js) have no loyalty card at all: no
-  // progress bar, no "claim rewards" prompt, no free cup, no stamps.
-  const LOYALTY = GM.OUTLETS[OUTLET_ID].loyalty !== false;
   const CARD_SLOTS   = REWARD_AFTER + 1;
   // ==================================
 
@@ -971,23 +968,18 @@
       bundle: ['matcha-yuzu', 'gens-matcha', 'hojicha-latte'],
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
       milk: false, category: 'bundle' },
-    /* `at: { <outlet>: {...} }` swaps in that outlet's own price, wording or
-       section. Mercury Fest uses event prices (code.gs has the same ones). */
-    { id: 'gens-matcha',   title: "Gen's Matcha", at: { mercuryfest: { basePrice: 7.0 } }, img: '../../img/matcha-latte.webp',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
-    { id: 'hojicha-latte', title: 'Hojicha Latte', at: { mercuryfest: { basePrice: 7.0 } }, img: '../../img/hojicha-latte.webp', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
-    { id: 'mango-matcha',  title: 'Mango Matcha Latte', at: { mercuryfest: { basePrice: 7.5 } }, img: '../../img/mango-matcha.webp',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
+    { id: 'gens-matcha',   title: "Gen's Matcha",           img: '../../img/matcha-latte.webp',  img2: '../../img/matcha-latte-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 4.8, desc: 'The classic matcha latte, whisked exactly how gen likes it.', milk: true, category: 'latte' },
+    { id: 'hojicha-latte', title: 'Hojicha Latte',          img: '../../img/hojicha-latte.webp', basePrice: 4.8, desc: 'Slow-roasted hojicha, toasty and caramel-like. Cozy in a cup.', milk: true, category: 'latte' },
+    { id: 'mango-matcha',  title: 'Mango Matcha Latte',     img: '../../img/mango-matcha.webp',  basePrice: 6.0, desc: 'Sweet mango meets earthy matcha. Sunshine in a cup.', milk: true, category: 'latte' },
     { id: 'lemon-meringue', title: 'Lemon Meringue Matcha', noFree: true,
       // Holland lists it under Winter Special with its own wording.
-      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' },
-            mercuryfest: { category: 'special', basePrice: 10.0 } }, img: '../../img/Lemmon-latte.webp',  img2: '../../img/lemon-matcha-2.webp', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
+      at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.webp',  img2: '../../img/lemon-matcha-2.webp', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
     { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.webp',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
-    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic', at: { mercuryfest: { basePrice: 7.0 } }, img: '../../img/matcha-yuzu.webp',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
+    { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.webp',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
     // Winter Special at Holland. Seasonal, so not eligible for the free cup.
     // Pictures are stand-ins (the plain latte photos) until kinako ones are shot.
     { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.webp',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
-    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.webp', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
-    // Mercury Fest only. Picture is a stand-in until the real photo is ready.
-    { id: 'strawberry-shortcake', outlets: ['mercuryfest'], title: 'Strawberry Shortcake Matcha', noFree: true, img: '../../img/matcha-latte.webp', basePrice: 10.0, desc: 'Strawberry shortcake in a cup: sweet strawberry, soft cream and matcha.', milk: true, category: 'special' }
+    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.webp', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
   ];
   const products = ALL_PRODUCTS
     .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
@@ -1034,7 +1026,6 @@
      discount, so the two figures can never drift apart. Their stamps are
      untouched and they claim on the next visit. */
   async function fetchOrderCount(handle){
-    if(!LOYALTY) return 0;
     try {
       const res = await fetch(
         APPS_SCRIPT_URL + '?action=stamps&telegram=' + encodeURIComponent(handle) + '&t=' + Date.now(),
@@ -1059,7 +1050,7 @@
   // Reward is live once they have REWARD_AFTER completed orders behind them
   // and something in the cart for it to land on. A bundle is already a deal,
   // so it does not count as somewhere for the free cup to land.
-  function rewardReady(){ return LOYALTY && rewards.known && rewards.pastOrders >= REWARD_AFTER && cartHasLoose(); }
+  function rewardReady(){ return rewards.known && rewards.pastOrders >= REWARD_AFTER && cartHasLoose(); }
 
   // The line printed on the confirmation, telling them where the order they
   // just placed left their card.
@@ -1311,7 +1302,6 @@
 
     (grids[p.category] || grids.latte).appendChild(card);
   });
-  if(OUTLET.specialTitle) grids.special.closest('.menu-section').querySelector('.section-title').textContent = OUTLET.specialTitle;
   // A section with nothing in it at this outlet (Punggol has no Winter Special) is hidden.
   Object.keys(grids).forEach(k=>{ if(grids[k] && !grids[k].children.length) grids[k].closest('.menu-section').hidden = true; });
 
@@ -1971,8 +1961,7 @@
       const displayMinutes = minutes.toString().padStart(2, '0');
       const pickupTimeStr = `${displayHours}:${displayMinutes} ${ampm}`;
 
-      // A numbered pop-up has no pickup time: the counter board calls the number.
-      pendingOrder.pickup_time = OUTLET.numbered ? '' : pickupTimeStr;
+      pendingOrder.pickup_time = pickupTimeStr;
 
       const resp = await uploadOrderWithProof(pendingOrder, f);
       if(resp.ok){
@@ -1981,12 +1970,12 @@
         // Where their card sits now comes back with the order, so the receipt
         // needs no second lookup. The server moved it; we only report it.
         let stampLine = '';
-        if(LOYALTY && rewards.known && resp.orders != null){
+        if(rewards.known && resp.orders != null){
           rewards.pastOrders = Number(resp.orders) || 0;
           stampLine = stampLineFor(rewards.pastOrders, !!resp.redeemed);
         }
 
-        showSuccess(pendingOrder.order_id, pickupTimeStr, stampLine, resp.number);
+        showSuccess(pendingOrder.order_id, pickupTimeStr, stampLine);
 
         cart = []; saveCart(cart); renderCart();
 
@@ -2023,12 +2012,10 @@
   const soCopyBtn  = document.getElementById('soCopy');
   const soDoneBtn  = document.getElementById('soDone');
 
-  function showSuccess(orderId, pickupTimeStr, stampLine, number){
+  function showSuccess(orderId, pickupTimeStr, stampLine){
     if(!successOverlay) return;
-    // Numbered pop-up: the sheet's order number is the one on the counter board.
-    if(OUTLET.numbered && number != null && number !== ''){ orderId = String(number); }
     const starNum = orderId.replace('HR-', '').replace(/^0+/, '');
-    soTime.textContent     = OUTLET.numbered ? orderId : pickupTimeStr;
+    soTime.textContent     = pickupTimeStr;
     soRef.textContent      = orderId;
     soStarName.textContent = '"HR ' + starNum + ' star"';
 
@@ -2083,14 +2070,10 @@
 
   // ---- Show the in-page closed overlay ----
   function showClosed(animate){
-    // The shops go to the picker's shared closed screen. A pop-up has no
-    // picker, so it shows the closed screen on its own page instead.
-    if(!OUTLET.popup){
-      window.__gmLeaving = true;
-      try { localStorage.setItem('gm_last_outlet_v1', OUTLET_ID); } catch(e){}
-      location.replace(GM.href('../'));
-      return;
-    }
+    window.__gmLeaving = true;
+    try { localStorage.setItem('gm_last_outlet_v1', OUTLET_ID); } catch(e){}
+    location.replace(GM.href('../'));
+    return;
     var ov = document.getElementById('closedOverlay');
     if(!ov) return;
     hideHandlePrompt();                                  // never stack the two
@@ -2113,17 +2096,6 @@
   // ============ Boot ============
   renderCart();
   document.getElementById('soPlace').textContent = OUTLET.pickup;
-  if(OUTLET.numbered){
-    // Big number in place of the pickup time; the Ref box would only repeat it.
-    var soLabels = document.querySelectorAll('#successOverlay .so-label');
-    soLabels[0].textContent = 'Your order number';
-    soLabels[1].textContent = 'Watch for it on the screen at';
-    document.querySelector('#successOverlay .so-ref').style.display = 'none';
-  }
-  if(!LOYALTY) $progressWrap.style.display = 'none';
-  if(OUTLET.popup){
-    document.querySelectorAll('.outlet-bar a, #closedOverlay .co-back').forEach(function(a){ a.style.display = 'none'; });
-  }
   const schedule = GM.makeSchedule(OUTLET, {
     groupsEl:  document.getElementById('coGroups'),
     titleEl:   document.querySelector('#closedOverlay .sched-title'),
@@ -2241,7 +2213,7 @@
 
       // Closed here but open at the other outlet: say so, with a way there.
       var otherId = GM.other(OUTLET_ID);
-      if (!OUTLET.popup && !isOpen && status && !GM.OUTLETS[otherId].comingSoon && st.outlets[otherId].open) {
+      if (!isOpen && status && !GM.OUTLETS[otherId].comingSoon && st.outlets[otherId].open) {
         var other = GM.OUTLETS[otherId];
         document.getElementById('coOtherText').textContent = other.name + " is open right now!";
         var link = document.getElementById('coOtherLink');
@@ -2260,7 +2232,7 @@
       // question. Opened *before* the splash lifts and with no entrance
       // animation, so the blur is already in place as the splash clears —
       // there's no moment where the menu is readable and then taken away.
-      if (isOpen && LOYALTY) showHandlePrompt(true);
+      if (isOpen) showHandlePrompt(true);
 
       // Closed: keep the splash up while we move to the shared closed screen.
       if (!window.__gmLeaving) hideSplash();
