@@ -3,7 +3,7 @@
 
    Stars flash for 5 seconds; the customer guesses how many there were,
    then sees their guess on a curve of how people usually guess. Every
-   round is freshly made: a random count (6-45, never within 6 of an
+   round is freshly made: a random count (6-150, never close to an
    earlier round in the same order) in a layout the order hasn't had yet
    (scatter, clumps, grid, mirror, giants). Each order gets 3 goes.
    The curve is a model from studies of judging counts at a glance (see
@@ -23,7 +23,7 @@
 
   var LOOK_SECONDS = 5;
   var MAX_TRIES = 3;
-  var MIN_STARS = 6, MAX_STARS = 45;
+  var MIN_STARS = 6, MAX_STARS = 150;
   var TRIES_KEY = 'gm_star_game_tries_v1';
   var W = 400, H = 300;   // the picture's box
   var STAR_PATH = 'M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z';
@@ -95,7 +95,7 @@
     + '#successOverlay .so-game-btn{appearance:none;position:relative;border:0;border-radius:2px;cursor:pointer;'
     + 'padding:15px 30px;font-family:inherit;font-weight:800;font-size:18px;letter-spacing:.04em;color:var(--ink);'
     + 'text-shadow:0 1px 0 var(--ink-glow),0 0 3px var(--ink-glow);'
-    + 'box-shadow:0 4px 8px rgba(40,30,20,.22);transform:rotate(-1.5deg);transition:transform .2s ease,box-shadow .2s ease;'
+    + 'box-shadow:0 4px 8px rgba(40,30,20,.22);'
     + '--cloth:#9479CF;--s1:rgba(255,255,255,.6);--s2:rgba(160,225,205,.75);--s3:rgba(70,40,130,.35);'
     + '--ink:#FFFDF7;--ink-glow:rgba(45,20,85,.7);'
     + 'background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px),'
@@ -104,7 +104,6 @@
     + 'var(--cloth);}'
     + '#successOverlay .so-game-btn::after{content:"";position:absolute;inset:5px;border:1.5px dashed var(--ink);border-radius:1px;opacity:.85;pointer-events:none;}'
     + '#successOverlay .so-game-btn[data-outlet="punggol"]{--cloth:#F8DC72;--s1:rgba(255,255,255,.75);--s2:rgba(236,140,165,.6);--s3:rgba(214,160,40,.32);--ink:#6B4A1E;--ink-glow:rgba(255,250,225,.8);}'
-    + '@media (hover:hover) and (pointer:fine){#successOverlay .so-game-btn:hover{transform:rotate(-1.5deg) translateY(-2px);box-shadow:0 8px 12px rgba(40,30,20,.26);}}'
     + '#successOverlay .so-game-btn:focus-visible{outline:2px solid var(--green-deep,#1F3B2C);outline-offset:4px;}';
 
   var styleEl = document.createElement('style');
@@ -132,12 +131,13 @@
   }
 
   // ---- Making a round ------------------------------------------------------------
-  // How many: any number from MIN_STARS to MAX_STARS, but never within 6 of
-  // a count this order already had, so the 3 tries don't feel alike.
+  // How many: any number from MIN_STARS to MAX_STARS, but never close to a
+  // count this order already had (within 6, or within 20% for big ones),
+  // so the 3 tries don't feel alike.
   function pickCount(done) {
     for (var t = 0; t < 50; t++) {
       var n = MIN_STARS + Math.floor(Math.random() * (MAX_STARS - MIN_STARS + 1));
-      if (!done.some(function (d) { return Math.abs(d.answer - n) < 6; })) return n;
+      if (!done.some(function (d) { return Math.abs(d.answer - n) < Math.max(6, 0.2 * Math.max(n, d.answer)); })) return n;
     }
     return MIN_STARS + Math.floor(Math.random() * (MAX_STARS - MIN_STARS + 1));
   }
@@ -171,12 +171,18 @@
 
   function pickColor() { return COLORS[Math.floor(Math.random() * COLORS.length)]; }
 
+  // Star sizes and the gap between stars shrink as the count grows, so up
+  // to 150 still fit on the card without touching. K is set per round.
+  var K = 1;
+  function sizeFor(want) { return Math.min(1, Math.sqrt(26 / want)); }
+
   // Adds a star if it fits inside the card and touches no other star.
   function fits(stars, x, y, r) {
-    if (x < r + 8 || x > W - r - 8 || y < r + 8 || y > H - r - 8) return false;
+    var gap = Math.max(2.5, 6 * K), edge = Math.max(4, 8 * K);
+    if (x < r + edge || x > W - r - edge || y < r + edge || y > H - r - edge) return false;
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i], dx = s.x - x, dy = s.y - y;
-      if (dx * dx + dy * dy < Math.pow(s.r + r + 6, 2)) return false;
+      if (dx * dx + dy * dy < Math.pow(s.r + r + gap, 2)) return false;
     }
     return true;
   }
@@ -191,16 +197,17 @@
   // many actually landed (almost always `want`).
   function makeRound(want, layout) {
     var stars = [], t = 0, small = want > 28;
+    K = sizeFor(want);
     if (layout === 'clumps') {
-      var k = Math.min(5, Math.max(2, Math.round(want / 8))), centres = [];
+      var k = Math.min(7, Math.max(2, Math.round(want / 8))), centres = [];
       while (centres.length < k && t++ < 500) {
         var cx = rand(70, W - 70), cy = rand(60, H - 60);
-        if (centres.every(function (c) { return Math.hypot(c.x - cx, c.y - cy) > 120; })) centres.push({ x: cx, y: cy, c: COLORS[centres.length % COLORS.length] });
+        if (centres.every(function (c) { return Math.hypot(c.x - cx, c.y - cy) > (k > 5 ? 95 : 120); })) centres.push({ x: cx, y: cy, c: COLORS[centres.length % COLORS.length] });
       }
       t = 0;
-      while (stars.length < want && t++ < 8000) {
-        var c = centres[stars.length % centres.length], spread = 18 + 3 * Math.sqrt(want / k) + t / 400;
-        put(stars, c.x + gauss() * spread, c.y + gauss() * spread, rand(6, small ? 11 : 14), c.c);
+      while (stars.length < want && t++ < 30000) {
+        var c = centres[stars.length % centres.length], spread = 18 + 3 * Math.sqrt(want / k) + t / 1500;
+        put(stars, c.x + gauss() * spread, c.y + gauss() * spread, Math.max(3.5, rand(6, small ? 11 : 14) * K), c.c);
       }
     } else if (layout === 'grid') {
       var cols = Math.ceil(Math.sqrt(want * W / H)), rows = Math.ceil(want / cols);
@@ -213,22 +220,22 @@
       });
     } else if (layout === 'mirror') {
       var half = Math.floor(want / 2), mid = W / 2;
-      if (want % 2) put(stars, mid, rand(30, H - 30), rand(8, 13));
-      while (stars.length < want - 1 && t++ < 6000) {
-        var r2 = rand(7, small ? 14 : 18), x = rand(r2 + 8, mid - r2 - 4), y = rand(r2 + 8, H - r2 - 8), mx = 2 * mid - x;
+      if (want % 2) put(stars, mid, rand(30, H - 30), Math.max(3.5, rand(8, 13) * K));
+      while (stars.length < want - 1 && t++ < 30000) {
+        var r2 = Math.max(3.5, rand(7, small ? 14 : 18) * K), x = rand(r2 + 8, mid - r2 - 4), y = rand(r2 + 8, H - r2 - 8), mx = 2 * mid - x;
         if (fits(stars, x, y, r2) && fits(stars.concat([{ x: x, y: y, r: r2 }]), mx, y, r2)) {
           var col = pickColor(), rot = Math.round(rand(-36, 36));
           stars.push({ x: x, y: y, r: r2, rot: rot, c: col }, { x: mx, y: y, r: r2, rot: -rot, c: col });
         }
       }
-      if (stars.length < want) put(stars, mid, rand(30, H - 30), 7);
+      for (var u = 0; stars.length < want && u < 400; u++) put(stars, mid, rand(20, H - 20), Math.max(3.5, 7 * K));
     } else if (layout === 'giants') {
       var big = 2 + Math.floor(Math.random() * 3);
-      while (stars.length < Math.min(big, want) && t++ < 2000) put(stars, rand(40, W - 40), rand(40, H - 40), rand(26, 34));
+      while (stars.length < Math.min(big, want) && t++ < 2000) put(stars, rand(40, W - 40), rand(40, H - 40), rand(26, 34) * Math.max(0.7, K));
       t = 0;
-      while (stars.length < want && t++ < 8000) put(stars, rand(0, W), rand(0, H), rand(5, 8));
+      while (stars.length < want && t++ < 30000) put(stars, rand(0, W), rand(0, H), Math.max(3, rand(5, 8) * Math.max(0.6, K)));
     } else {
-      while (stars.length < want && t++ < 6000) put(stars, rand(0, W), rand(0, H), rand(7, small ? 15 : 19));
+      while (stars.length < want && t++ < 30000) put(stars, rand(0, W), rand(0, H), Math.max(3.5, rand(7, small ? 15 : 19) * K));
     }
     return stars;
   }
