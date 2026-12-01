@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Star Count: a little game for the wait after ordering (Holland for now).
+   Star Light: a little game for the wait after ordering (Holland for now).
 
    Stars flash for 5 seconds; the customer guesses how many there were,
    then sees their guess on a curve of how people usually guess. Every
@@ -13,7 +13,7 @@
    remembered on the phone per order ref, so closing and reopening the
    confirmation doesn't hand out more.
 
-   Opened from the "Play Star Count" button on the order confirmation:
+   Opened from the "Play Star Light" button on the order confirmation:
      StarGame.open({ key: 'HR-1234', label: 'Ready around 3:45 PM' })
    The outlet page loads this file only where the game is switched on
    (STAR_GAME_OUTLETS in punggol/index.html, copied to holland/).
@@ -88,13 +88,24 @@
     + '#sgOverlay .sg-list li.best{color:var(--brown,#4A3324);}'
     + '@media (prefers-reduced-motion:reduce){#sgOverlay .sg-star{animation:none;}#sgOverlay .sg-stage svg{transition:none;}}'
     /* the invitation on the order confirmation */
-    + '#successOverlay .so-game{border:1px dashed var(--green-soft,#5B7A63);border-radius:3px;padding:14px 16px;margin:0 0 16px;}'
-    + '#successOverlay .so-game-title{font-size:15px;font-weight:700;color:var(--brown,#4A3324);margin:0 0 4px;}'
-    + '#successOverlay .so-game-body{font-size:14px;line-height:1.5;color:var(--green-soft,#5B7A63);margin:0 0 12px;}'
-    + '#successOverlay .so-game-btn{appearance:none;display:inline-flex;align-items:center;gap:8px;background:var(--star,#F6E17E);'
-    + 'border:1px solid var(--brown,#4A3324);border-radius:3px;padding:10px 18px;font-family:inherit;font-weight:700;font-size:15px;color:var(--brown,#4A3324);cursor:pointer;}'
-    + '#successOverlay .so-game-btn svg{width:16px;height:16px;}'
-    + '#successOverlay .so-game-btn:hover{filter:brightness(.97);}';
+    + '#successOverlay .so-game{border:1px dashed var(--green-soft,#5B7A63);border-radius:3px;padding:14px 16px 18px;margin:0 0 16px;}'
+    + '#successOverlay .so-game-title{font-size:15px;font-weight:700;color:var(--brown,#4A3324);margin:0 0 12px;}'
+    /* the button is a patch of the outlet's plaid from the picker, with the
+       words sewn on and a stitched line round the inside */
+    + '#successOverlay .so-game-btn{appearance:none;position:relative;border:0;border-radius:2px;cursor:pointer;'
+    + 'padding:15px 30px;font-family:inherit;font-weight:800;font-size:18px;letter-spacing:.04em;color:var(--ink);'
+    + 'text-shadow:0 1px 0 var(--ink-glow),0 0 3px var(--ink-glow);'
+    + 'box-shadow:0 4px 8px rgba(40,30,20,.22);transform:rotate(-1.5deg);transition:transform .2s ease,box-shadow .2s ease;'
+    + '--cloth:#9479CF;--s1:rgba(255,255,255,.6);--s2:rgba(160,225,205,.75);--s3:rgba(70,40,130,.35);'
+    + '--ink:#FFFDF7;--ink-glow:rgba(45,20,85,.7);'
+    + 'background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px),'
+    + 'repeating-linear-gradient(90deg,transparent 0 14px,var(--s1) 14px 16px,transparent 16px 26px,var(--s2) 26px 27px,transparent 27px 38px,var(--s3) 38px 50px,transparent 50px 62px),'
+    + 'repeating-linear-gradient(0deg,transparent 0 14px,var(--s1) 14px 16px,transparent 16px 26px,var(--s2) 26px 27px,transparent 27px 38px,var(--s3) 38px 50px,transparent 50px 62px),'
+    + 'var(--cloth);}'
+    + '#successOverlay .so-game-btn::after{content:"";position:absolute;inset:5px;border:1.5px dashed var(--ink);border-radius:1px;opacity:.85;pointer-events:none;}'
+    + '#successOverlay .so-game-btn[data-outlet="punggol"]{--cloth:#F8DC72;--s1:rgba(255,255,255,.75);--s2:rgba(236,140,165,.6);--s3:rgba(214,160,40,.32);--ink:#6B4A1E;--ink-glow:rgba(255,250,225,.8);}'
+    + '@media (hover:hover) and (pointer:fine){#successOverlay .so-game-btn:hover{transform:rotate(-1.5deg) translateY(-2px);box-shadow:0 8px 12px rgba(40,30,20,.26);}}'
+    + '#successOverlay .so-game-btn:focus-visible{outline:2px solid var(--green-deep,#1F3B2C);outline-offset:4px;}';
 
   var styleEl = document.createElement('style');
   styleEl.id = 'starGameStyle';
@@ -366,7 +377,7 @@
 
   function build() {
     if (overlay) return;
-    overlay = el('<div id="sgOverlay" aria-hidden="true"><div class="sg-modal" role="dialog" aria-modal="true" aria-label="Star Count game">'
+    overlay = el('<div id="sgOverlay" aria-hidden="true"><div class="sg-modal" role="dialog" aria-modal="true" aria-label="Star Light game">'
       + '<div class="sg-top"><span class="sg-label" id="sgLabel"></span>'
       + '<button type="button" class="sg-x" id="sgClose">Back to my order</button></div>'
       + '<div id="sgBody"></div></div></div>');
@@ -384,7 +395,7 @@
     if (!left()) return showSummary();
     var n = left();
     body.innerHTML = ''
-      + '<p class="sg-head">Star Count</p>'
+      + '<p class="sg-head">Star Light</p>'
       + '<p class="sg-body">A sprinkle of stars will flash up for <b>' + LOOK_SECONDS + ' seconds</b>. '
       + 'Count as many as you can, then guess how many there were.</p>'
       + '<button type="button" class="sg-btn" id="sgGo">I’m ready</button>'
