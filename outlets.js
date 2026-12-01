@@ -69,6 +69,7 @@
     //   popup:    closed screen stays on its own page; no "switch outlet" links
     //   numbered: no pickup time; the sheet hands out an order number that
     //             shows on the counter board (mercuryfest/counter/)
+    //   loyalty:  false = no loyalty card (progress bar, prompt, free cup)
     //   specialTitle: the menu heading for its specialty drinks
     // TODO: fill in the venue and address once confirmed.
     mercuryfest: {
@@ -79,6 +80,7 @@
       short: 'Mercury Fest',
       popup: true,
       numbered: true,
+      loyalty: false,      // no "every 6th order" card at a pop-up
       specialTitle: 'Mercury Fest Specials'
     }
   };

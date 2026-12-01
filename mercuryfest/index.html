@@ -947,6 +947,9 @@
   // The loyalty rule, in one place. REWARD_AFTER completed orders earns a free
   // drink on the next one, so the card has REWARD_AFTER + 1 slots.
   const REWARD_AFTER = 5;
+  // Pop-ups (loyalty:false in outlets.js) have no loyalty card at all: no
+  // progress bar, no "claim rewards" prompt, no free cup, no stamps.
+  const LOYALTY = GM.OUTLETS[OUTLET_ID].loyalty !== false;
   const CARD_SLOTS   = REWARD_AFTER + 1;
   // ==================================
 
@@ -1032,6 +1035,7 @@
      discount, so the two figures can never drift apart. Their stamps are
      untouched and they claim on the next visit. */
   async function fetchOrderCount(handle){
+    if(!LOYALTY) return 0;
     try {
       const res = await fetch(
         APPS_SCRIPT_URL + '?action=stamps&telegram=' + encodeURIComponent(handle) + '&t=' + Date.now(),
@@ -1056,7 +1060,7 @@
   // Reward is live once they have REWARD_AFTER completed orders behind them
   // and something in the cart for it to land on. A bundle is already a deal,
   // so it does not count as somewhere for the free cup to land.
-  function rewardReady(){ return rewards.known && rewards.pastOrders >= REWARD_AFTER && cartHasLoose(); }
+  function rewardReady(){ return LOYALTY && rewards.known && rewards.pastOrders >= REWARD_AFTER && cartHasLoose(); }
 
   // The line printed on the confirmation, telling them where the order they
   // just placed left their card.
@@ -1978,7 +1982,7 @@
         // Where their card sits now comes back with the order, so the receipt
         // needs no second lookup. The server moved it; we only report it.
         let stampLine = '';
-        if(rewards.known && resp.orders != null){
+        if(LOYALTY && rewards.known && resp.orders != null){
           rewards.pastOrders = Number(resp.orders) || 0;
           stampLine = stampLineFor(rewards.pastOrders, !!resp.redeemed);
         }
@@ -2117,6 +2121,7 @@
     soLabels[1].textContent = 'Watch for it on the screen at';
     document.querySelector('#successOverlay .so-ref').style.display = 'none';
   }
+  if(!LOYALTY) $progressWrap.style.display = 'none';
   if(OUTLET.popup){
     document.querySelectorAll('.outlet-bar a, #closedOverlay .co-back').forEach(function(a){ a.style.display = 'none'; });
   }
@@ -2256,7 +2261,7 @@
       // question. Opened *before* the splash lifts and with no entrance
       // animation, so the blur is already in place as the splash clears —
       // there's no moment where the menu is readable and then taken away.
-      if (isOpen) showHandlePrompt(true);
+      if (isOpen && LOYALTY) showHandlePrompt(true);
 
       // Closed: keep the splash up while we move to the shared closed screen.
       if (!window.__gmLeaving) hideSplash();
