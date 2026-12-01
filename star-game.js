@@ -371,18 +371,12 @@
   // "Closer than 74% of people", or for an exact guess how many others
   // would also have nailed it.
   function rankLine(crowd, guess, beat) {
-    if (guess !== crowd.n) return 'Closer than ' + beat + '% of people';
+    if (guess !== crowd.n) return 'Better than ' + beat + '% of people';
     var share = Math.round(100 * crowd.p(crowd.n));
-    if (share >= 40) return 'Spot on, like ' + share + '% of people';
-    return 'Spot on! Only about ' + Math.max(1, share) + '% of people get this exactly';
+    return share >= 40 ? share + '% of people get this' : 'Only ' + Math.max(1, share) + '% of people get this';
   }
 
-  function noteFor(crowd, layout) {
-    if (crowd.pe >= 0.5) return 'With this few, most people count them all and get it right.';
-    var why = (LAYOUTS[layout] || {}).note;
-    if (crowd.pe >= 0.15) return 'About ' + Math.round(crowd.pe * 100) + '% of people count them all and get it right; the rest guess around <b>' + crowd.typical + '</b>.';
-    return (why ? why + ' most' : 'Too many to count in time, so most') + ' people guess around <b>' + crowd.typical + '</b>.';
-  }
+
 
   function verdict(answer, mine) {
     var off = Math.abs(mine - answer), pct = off / answer;
@@ -418,10 +412,9 @@
     var n = left();
     body.innerHTML = ''
       + '<p class="sg-head">Star Light</p>'
-      + '<p class="sg-body">A sprinkle of stars will flash up for <b>' + LOOK_SECONDS + ' seconds</b>. '
-      + 'Count as many as you can, then guess how many there were.</p>'
+      + '<p class="sg-body">How many stars can you count in <b>' + LOOK_SECONDS + ' seconds</b>?</p>'
       + '<button type="button" class="sg-btn" id="sgGo">I’m ready</button>'
-      + '<p class="sg-tries">' + (n === MAX_TRIES ? 'You get ' + MAX_TRIES + ' tries.' : n + ' tr' + (n === 1 ? 'y' : 'ies') + ' left.') + '</p>';
+      + '<p class="sg-tries">' + (n + ' tr' + (n === 1 ? 'y' : 'ies') + ' left') + '</p>';
     var go = body.querySelector('#sgGo');
     go.addEventListener('click', showLook);
     go.focus();
@@ -435,10 +428,10 @@
     stars = makeRound(pickCount(done), layout);
     var mine = stars;
     body.innerHTML = ''
-      + '<p class="sg-head">Count the stars!</p>'
+      + '<p class="sg-head">Count!</p>'
       + '<div class="sg-stage" id="sgStage">' + sprinkleSvg(stars, true) + '<span class="sg-q" aria-hidden="true">?</span></div>'
       + '<div class="sg-timer"><i id="sgBar"></i></div>'
-      + '<p class="sg-secs" id="sgSecs" aria-live="polite"><b>' + LOOK_SECONDS + '</b> seconds left</p>';
+      + '<p class="sg-secs" id="sgSecs" aria-live="polite"><b>' + LOOK_SECONDS + '</b></p>';
     var bar = body.querySelector('#sgBar'), secs = body.querySelector('#sgSecs');
     setTimeout(function () {                      // the clock starts once every star has popped in
       if (stars !== mine) return;
@@ -447,7 +440,7 @@
         var l = Math.max(0, total - (Date.now() - t0));
         bar.style.transform = 'scaleX(' + (l / total).toFixed(4) + ')';
         var s = Math.ceil(l / 1000);
-        secs.innerHTML = '<b>' + s + '</b> second' + (s === 1 ? '' : 's') + ' left';
+        secs.innerHTML = '<b>' + s + '</b>';
         if (l <= 0) { stopTimer(); showGuess(); }
       }, 50);
     }, 600);
@@ -456,7 +449,7 @@
   function showGuess() {
     var stage = body.querySelector('#sgStage');
     if (stage) stage.classList.add('is-hidden');
-    body.querySelector('.sg-head').textContent = 'Time’s up! How many stars?';
+    body.querySelector('.sg-head').textContent = 'How many?';
     body.querySelector('.sg-timer').remove();
     var form = el('<form novalidate><div class="sg-row">'
       + '<input class="sg-input" id="sgIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Your guess" aria-label="Your guess">'
@@ -481,14 +474,13 @@
     var n = left();
     body.innerHTML = ''
       + '<p class="sg-verdict">' + verdict(answer, mine) + '</p>'
-      + '<p class="sg-facts">There were <b>' + answer + ' stars</b>. You guessed <b>' + mine + '</b>'
-      + (off ? ', ' + off + ' too ' + (mine > answer ? 'many' : 'few') : ', exactly right') + '.</p>'
+      + '<p class="sg-facts"><b>' + answer + '</b> stars · you said <b>' + mine + '</b></p>'
       + '<div class="sg-stage">' + sprinkleSvg(stars, false) + '<span class="sg-count">' + answer + '</span></div>'
       + '<div class="sg-curve">' + crowdSvg(crowd, mine)
       + '<p class="sg-rank">' + rankLine(crowd, mine, beat) + '</p>'
-      + '<p class="sg-note">' + noteFor(crowd, layout) + '</p></div>'
-      + (n ? '<button type="button" class="sg-btn" id="sgAgain">Try again (' + n + ' left)</button>'
-           : '<button type="button" class="sg-btn" id="sgAgain">See my scores</button>')
+      + '</div>'
+      + (n ? '<button type="button" class="sg-btn" id="sgAgain">Try again (' + n + ')</button>'
+           : '<button type="button" class="sg-btn" id="sgAgain">See my score</button>')
       + '<button type="button" class="sg-btn ghost" id="sgBack">Back to my order</button>';
     body.querySelector('#sgAgain').addEventListener('click', n ? showLook : showSummary);
     body.querySelector('#sgBack').addEventListener('click', close);
@@ -565,16 +557,16 @@
     var mine = weighted(rounds.map(function (r) { return r.beat; }), rounds.map(function (r) { return r.w; }));
     var vs = overallVsCrowd(rounds, mine);
     body.innerHTML = ''
-      + '<p class="sg-head">That’s your ' + MAX_TRIES + ' tries!</p>'
+      + '<p class="sg-head">Your score</p>'
       + '<p class="sg-verdict sg-overall">Better than ' + vs.better + '% of people</p>'
       + '<div class="sg-curve">' + overallSvg(vs.scores, mine)
-      + '<p class="sg-note" style="margin-top:12px">Your overall score, with harder rounds counting for more, against everyone who could have played the same three rounds.</p></div>'
+      + '</div>'
       + '<ul class="sg-list">' + rounds.map(function (r, i) {
           var o = Math.abs(r.t.guess - r.t.answer);
-          return '<li><span>#' + (i + 1) + ' <b>' + r.t.answer + '</b> stars, you said <b>' + r.t.guess + '</b>' + (o ? '' : ' ✔') + '</span>'
+          return '<li><span><b>' + r.t.answer + '</b> stars · you said <b>' + r.t.guess + '</b>' + (o ? '' : ' ✔') + '</span>'
             + '<span class="sg-level">' + levelOf(r.w) + '</span></li>';
         }).join('') + '</ul>'
-      + '<p class="sg-body sg-again">Come back with your next order for 3 more.</p>'
+      + '<p class="sg-body sg-again">3 more tries with your next order</p>'
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }
