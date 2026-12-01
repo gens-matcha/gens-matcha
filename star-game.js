@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Star Count: a little game for the wait after ordering (Holland for now).
+
+   A sprinkle of confetti stars flashes for 5 seconds; the customer guesses
+   how many there were, then sees their guess on a bell curve around the
+   answer. Every round is a fresh random sprinkle, and each order gets
+   3 goes (the first try + 2 more).
+
+   Nothing is sent anywhere: the game runs entirely on the phone. Tries are
+   remembered on the phone per order ref, so closing and reopening the
+   confirmation doesn't hand out more.
+
+   Opened from the "Play Star Count" button on the order confirmation:
+     StarGame.open({ key: 'HR-1234', label: 'Ready around 3:45 PM' })
+   The outlet page loads this file only where the game is switched on
+   (STAR_GAME_OUTLETS in punggol/index.html, copied to holland/).
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var LOOK_SECONDS = 5;
+  var MAX_TRIES = 3;
+  var MIN_STARS = 8, MAX_STARS = 40;
+  var TRIES_KEY = 'gm_star_game_tries_v1';
+  var W = 400, H = 300;   // the picture's box
+  var STAR_PATH = 'M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z';
+  var COLORS = ['#6FA5C9', '#E8734A', '#C3D46A', '#E58AB0', '#F0A04B', '#6FA96B'];   // the confetti palette
+
+  // ---- styles ----------------------------------------------------------------
+  var css = ''
+    + '#sgOverlay{position:fixed;inset:0;z-index:9999;display:none;opacity:0;transition:opacity .25s ease;overflow:auto;'
+    + 'background:rgba(255,253,247,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);'
+    + 'align-items:center;justify-content:center;padding:18px;overscroll-behavior:contain;}'
+    + '#sgOverlay.is-open{opacity:1;}'
+    + '#sgOverlay .sg-modal{background:var(--cream,#FFFDF7);border:1px solid var(--line,#E2D9C9);border-radius:4px;'
+    + 'box-shadow:0 12px 36px rgba(74,51,36,.20);width:100%;max-width:400px;margin:auto;padding:20px 22px 22px;text-align:center;position:relative;}'
+    + '#sgOverlay .sg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;}'
+    + '#sgOverlay .sg-label{font-size:13px;color:var(--green-soft,#5B7A63);text-align:left;}'
+    + '#sgOverlay .sg-x{appearance:none;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--green-soft,#5B7A63);cursor:pointer;padding:4px 0;white-space:nowrap;}'
+    + '#sgOverlay .sg-x:hover{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-head{font-size:22px;line-height:1.25;font-weight:700;color:var(--green-deep,#1F3B2C);margin:0 0 8px;}'
+    + '#sgOverlay .sg-body{font-size:15px;line-height:1.5;color:var(--green-soft,#5B7A63);margin:0 0 18px;}'
+    + '#sgOverlay .sg-body b{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-tries{font-size:13px;color:var(--green-soft,#5B7A63);margin:10px 0 0;}'
+    /* the dotted card the stars land on */
+    + '#sgOverlay .sg-stage{position:relative;width:100%;aspect-ratio:4/3;margin:0 0 14px;border:1px solid var(--line,#E2D9C9);border-radius:3px;overflow:hidden;'
+    + 'background:#fff radial-gradient(circle,#DCE3EC 1.4px,transparent 1.6px) 0 0/18px 18px;}'
+    + '#sgOverlay .sg-stage svg{display:block;width:100%;height:100%;transition:opacity .3s ease;}'
+    + '#sgOverlay .sg-stage.is-hidden svg{opacity:0;}'
+    + '#sgOverlay .sg-q{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:72px;font-weight:700;color:var(--line,#E2D9C9);}'
+    + '#sgOverlay .sg-stage.is-hidden .sg-q{display:flex;}'
+    + '#sgOverlay .sg-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;'
+    + 'font-size:64px;font-weight:700;color:var(--green-deep,#1F3B2C);text-shadow:0 0 12px #fff,0 0 4px #fff;}'
+    + '#sgOverlay .sg-star{transform-box:fill-box;transform-origin:center;animation:sgPop .28s cubic-bezier(.3,1.6,.6,1) both;}'
+    + '@keyframes sgPop{from{transform:scale(0);}to{transform:scale(1);}}'
+    + '#sgOverlay .sg-timer{height:8px;border-radius:999px;background:var(--tint,#EEF3EA);overflow:hidden;margin:0 0 8px;}'
+    + '#sgOverlay .sg-timer i{display:block;height:100%;width:100%;background:var(--star,#F6E17E);border-radius:999px;transform-origin:left center;}'
+    + '#sgOverlay .sg-secs{font-size:14px;color:var(--green-soft,#5B7A63);margin:0;min-height:21px;}'
+    + '#sgOverlay .sg-secs b{color:var(--green-deep,#1F3B2C);font-size:18px;}'
+    + '#sgOverlay .sg-row{display:flex;gap:10px;margin:0 0 10px;}'
+    + '#sgOverlay .sg-input{flex:1;min-width:0;border:1px solid var(--green-deep,#1F3B2C);border-radius:3px;background:#fff;'
+    + 'font:inherit;font-size:24px;font-weight:700;color:var(--green-deep,#1F3B2C);text-align:center;padding:10px 12px;}'
+    + '#sgOverlay .sg-input:focus{outline:2px solid var(--star,#F6E17E);outline-offset:1px;}'
+    + '#sgOverlay .sg-input::placeholder{font-size:16px;font-weight:400;color:var(--green-soft,#5B7A63);}'
+    + '#sgOverlay .sg-btn{appearance:none;display:block;width:100%;background:var(--green-deep,#1F3B2C);border:1px solid var(--green-deep,#1F3B2C);'
+    + 'border-radius:3px;padding:14px 20px;color:var(--cream,#FFFDF7);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:filter .15s ease;}'
+    + '#sgOverlay .sg-btn:hover{filter:brightness(1.15);}'
+    + '#sgOverlay .sg-row .sg-btn{width:auto;flex:none;}'
+    + '#sgOverlay .sg-btn.ghost{background:transparent;color:var(--green-deep,#1F3B2C);margin-top:10px;}'
+    + '#sgOverlay .sg-btn.ghost:hover{filter:none;background:var(--tint,#EEF3EA);}'
+    + '#sgOverlay .sg-err{font-size:13px;color:#C98A6B;margin:0 0 4px;min-height:19px;}'
+    + '#sgOverlay .sg-verdict{font-size:24px;line-height:1.2;font-weight:700;color:var(--brown,#4A3324);margin:0 0 4px;}'
+    + '#sgOverlay .sg-facts{font-size:15px;line-height:1.45;color:var(--green-soft,#5B7A63);margin:0 0 14px;}'
+    + '#sgOverlay .sg-facts b{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-curve{background:var(--tint,#EEF3EA);border:1px solid var(--line,#E2D9C9);border-radius:3px;padding:12px 10px 10px;margin:0 0 16px;}'
+    + '#sgOverlay .sg-curve svg{display:block;width:100%;height:auto;overflow:visible;}'
+    + '#sgOverlay .sg-list{list-style:none;padding:0;margin:0 0 16px;text-align:left;border-top:1px solid var(--line,#E2D9C9);}'
+    + '#sgOverlay .sg-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line,#E2D9C9);font-size:15px;color:var(--green-soft,#5B7A63);}'
+    + '#sgOverlay .sg-list li b{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-list li.best{color:var(--brown,#4A3324);}'
+    + '@media (prefers-reduced-motion:reduce){#sgOverlay .sg-star{animation:none;}#sgOverlay .sg-stage svg{transition:none;}}'
+    /* the invitation on the order confirmation */
+    + '#successOverlay .so-game{border:1px dashed var(--green-soft,#5B7A63);border-radius:3px;padding:14px 16px;margin:0 0 16px;}'
+    + '#successOverlay .so-game-title{font-size:15px;font-weight:700;color:var(--brown,#4A3324);margin:0 0 4px;}'
+    + '#successOverlay .so-game-body{font-size:14px;line-height:1.5;color:var(--green-soft,#5B7A63);margin:0 0 12px;}'
+    + '#successOverlay .so-game-btn{appearance:none;display:inline-flex;align-items:center;gap:8px;background:var(--star,#F6E17E);'
+    + 'border:1px solid var(--brown,#4A3324);border-radius:3px;padding:10px 18px;font-family:inherit;font-weight:700;font-size:15px;color:var(--brown,#4A3324);cursor:pointer;}'
+    + '#successOverlay .so-game-btn svg{width:16px;height:16px;}'
+    + '#successOverlay .so-game-btn:hover{filter:brightness(.97);}';
+
+  var styleEl = document.createElement('style');
+  styleEl.id = 'starGameStyle';
+  styleEl.textContent = css;
+  document.head.appendChild(styleEl);
+
+  // ---- helpers -----------------------------------------------------------------------
+  function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  // Tries per order, kept on the phone: { "HR-1234": [{ answer, guess }, ...] }
+  function loadAll() {
+    try { var v = JSON.parse(localStorage.getItem(TRIES_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; }
+    catch (e) { return {}; }
+  }
+  function getTries(key) { var a = loadAll()[key]; return Array.isArray(a) ? a : []; }
+  function addTry(key, t) {
+    var all = loadAll(), list = Array.isArray(all[key]) ? all[key] : [];
+    list.push(t); all[key] = list;
+    var keys = Object.keys(all);                    // keep only the last few orders
+    if (keys.length > 20) keys.slice(0, keys.length - 20).forEach(function (k) { delete all[k]; });
+    try { localStorage.setItem(TRIES_KEY, JSON.stringify(all)); } catch (e) {}
+    return list;
+  }
+
+  // A fresh sprinkle: how many is random (fewer more often), sizes and colours
+  // are mixed, and no two stars touch so every one can be counted.
+  function makeSprinkle() {
+    var want = MIN_STARS + Math.floor(Math.pow(Math.random(), 1.3) * (MAX_STARS - MIN_STARS + 1));
+    var stars = [], tries = 0;
+    while (stars.length < want && tries < 6000) {
+      tries++;
+      var r = rand(7, want > 28 ? 15 : 19);   // outer radius; smaller when there are lots
+      var x = rand(r + 8, W - r - 8), y = rand(r + 8, H - r - 8), ok = true;
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i], dx = s.x - x, dy = s.y - y;
+        if (dx * dx + dy * dy < Math.pow(s.r + r + 7, 2)) { ok = false; break; }
+      }
+      if (ok) stars.push({ x: x, y: y, r: r, rot: Math.round(rand(-36, 36)), c: COLORS[Math.floor(Math.random() * COLORS.length)] });
+    }
+    return stars;   // the answer is however many actually landed
+  }
+
+  function sprinkleSvg(stars, animate) {
+    var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+      + '<defs><path id="sgStarP" d="' + STAR_PATH + '"/></defs>';
+    stars.forEach(function (s, i) {
+      out += '<g transform="translate(' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + ') rotate(' + s.rot + ') scale(' + (s.r / 10).toFixed(3) + ') translate(-12 -12)">'
+        + '<use href="#sgStarP" fill="' + s.c + '"'
+        + (animate ? ' class="sg-star" style="animation-delay:' + Math.round(i / stars.length * 300) + 'ms"' : '')
+        + '/></g>';
+    });
+    return out + '</svg>';
+  }
+
+  // A bell around the answer (the spread guesses like this usually have),
+  // with the guess marked as a star on it.
+  function curveSvg(answer, mine) {
+    var CW = 320, CH = 128, base = CH - 26, top = 30;
+    var sd = Math.max(2, answer * 0.22);
+    var lo = Math.max(0, Math.floor(Math.min(answer - 3 * sd, mine - 2))), hi = Math.ceil(Math.max(answer + 3 * sd, mine + 2));
+    function dens(x) { var z = (x - answer) / sd; return Math.exp(-0.5 * z * z); }
+    function X(v) { return 6 + (CW - 12) * (v - lo) / (hi - lo); }
+    function Y(d) { return base - (base - top) * d; }
+    var line = '';
+    for (var i = 0; i <= 90; i++) { var x = lo + (hi - lo) * i / 90; line += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(dens(x)).toFixed(1) + ' '; }
+    var area = line + 'L' + X(hi).toFixed(1) + ' ' + base + ' L' + X(lo).toFixed(1) + ' ' + base + ' Z';
+
+    var ax = X(answer), mx = X(mine), my = Y(dens(mine));
+    var youA = 'middle', ansA = 'middle';
+    if (Math.abs(mx - ax) < 34 && mine !== answer) { if (mine < answer) { youA = 'end'; ansA = 'start'; } else { youA = 'start'; ansA = 'end'; } }
+    if (mx < 30) youA = 'start'; if (mx > CW - 30) youA = 'end';
+
+    var deep = 'var(--green-deep,#1F3B2C)', soft = 'var(--green-soft,#5B7A63)';
+    return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Answer ' + answer + ', you guessed ' + mine + '">'
+      + '<path d="' + area + '" fill="#fff" fill-opacity=".7"/>'
+      + '<path d="' + line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
+      + '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="' + soft + '"/>'
+      + '<line x1="' + ax + '" x2="' + ax + '" y1="' + (top - 8) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
+      + '<text x="' + ax + '" y="' + (top - 14) + '" text-anchor="' + ansA + '" font-size="13" font-weight="700" fill="' + deep + '">Answer ' + answer + '</text>'
+      + '<line x1="' + mx + '" x2="' + mx + '" y1="' + my + '" y2="' + base + '" stroke="var(--brown,#4A3324)" stroke-width="1.5" stroke-dasharray="2 3"/>'
+      + '<g transform="translate(' + mx + ' ' + my + ') scale(.95) translate(-12 -12)"><path d="' + STAR_PATH + '" fill="#F6E17E" stroke="#4A3324" stroke-width="1.6" stroke-linejoin="round"/></g>'
+      + '<text x="' + mx + '" y="' + (base + 18) + '" text-anchor="' + youA + '" font-size="13" font-weight="700" fill="var(--brown,#4A3324)">You ' + mine + '</text>'
+      + '</svg>';
+  }
+
+  function verdict(answer, mine) {
+    var off = Math.abs(mine - answer), pct = off / answer;
+    if (off === 0) return 'Bullseye!';
+    if (off === 1 || pct <= 0.05) return 'So close!';
+    if (pct <= 0.15) return 'Sharp eyes!';
+    if (pct <= 0.30) return 'Not bad!';
+    if (pct <= 0.50) return 'Ooh, a bit off';
+    return 'Way off, but fun!';
+  }
+
+  // ---- the overlay -------------------------------------------------------------------
+  var overlay, body, key = '', stars = null, tick = null, lastFocus = null;
+
+  function build() {
+    if (overlay) return;
+    overlay = el('<div id="sgOverlay" aria-hidden="true"><div class="sg-modal" role="dialog" aria-modal="true" aria-label="Star Count game">'
+      + '<div class="sg-top"><span class="sg-label" id="sgLabel"></span>'
+      + '<button type="button" class="sg-x" id="sgClose">Back to my order</button></div>'
+      + '<div id="sgBody"></div></div></div>');
+    document.body.appendChild(overlay);
+    body = overlay.querySelector('#sgBody');
+    overlay.querySelector('#sgClose').addEventListener('click', close);
+    overlay.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  }
+
+  function stopTimer() { if (tick) { clearInterval(tick); tick = null; } }
+  function left() { return Math.max(0, MAX_TRIES - getTries(key).length); }
+
+  function showIntro() {
+    stopTimer();
+    if (!left()) return showSummary();
+    var n = left();
+    body.innerHTML = ''
+      + '<p class="sg-head">Star Count</p>'
+      + '<p class="sg-body">A sprinkle of stars will flash up for <b>' + LOOK_SECONDS + ' seconds</b>. '
+      + 'Count as many as you can, then guess how many there were.</p>'
+      + '<button type="button" class="sg-btn" id="sgGo">I’m ready</button>'
+      + '<p class="sg-tries">' + (n === MAX_TRIES ? 'You get ' + MAX_TRIES + ' tries.' : n + ' tr' + (n === 1 ? 'y' : 'ies') + ' left.') + '</p>';
+    var go = body.querySelector('#sgGo');
+    go.addEventListener('click', showLook);
+    go.focus();
+  }
+
+  function showLook() {
+    stopTimer();
+    if (!left()) return showSummary();
+    stars = makeSprinkle();
+    var mine = stars;
+    body.innerHTML = ''
+      + '<p class="sg-head">Count the stars!</p>'
+      + '<div class="sg-stage" id="sgStage">' + sprinkleSvg(stars, true) + '<span class="sg-q" aria-hidden="true">?</span></div>'
+      + '<div class="sg-timer"><i id="sgBar"></i></div>'
+      + '<p class="sg-secs" id="sgSecs" aria-live="polite"><b>' + LOOK_SECONDS + '</b> seconds left</p>';
+    var bar = body.querySelector('#sgBar'), secs = body.querySelector('#sgSecs');
+    setTimeout(function () {                      // the clock starts once every star has popped in
+      if (stars !== mine) return;
+      var t0 = Date.now(), total = LOOK_SECONDS * 1000;
+      tick = setInterval(function () {
+        var l = Math.max(0, total - (Date.now() - t0));
+        bar.style.transform = 'scaleX(' + (l / total).toFixed(4) + ')';
+        var s = Math.ceil(l / 1000);
+        secs.innerHTML = '<b>' + s + '</b> second' + (s === 1 ? '' : 's') + ' left';
+        if (l <= 0) { stopTimer(); showGuess(); }
+      }, 50);
+    }, 600);
+  }
+
+  function showGuess() {
+    var stage = body.querySelector('#sgStage');
+    if (stage) stage.classList.add('is-hidden');
+    body.querySelector('.sg-head').textContent = 'Time’s up! How many stars?';
+    body.querySelector('.sg-timer').remove();
+    var form = el('<form novalidate><div class="sg-row">'
+      + '<input class="sg-input" id="sgIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Your guess" aria-label="Your guess">'
+      + '<button type="submit" class="sg-btn">Guess</button></div>'
+      + '<p class="sg-err" aria-live="polite"></p></form>');
+    body.querySelector('#sgSecs').replaceWith(form);
+    var input = form.querySelector('#sgIn');
+    input.addEventListener('input', function () { input.value = input.value.replace(/\D/g, '').slice(0, 3); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var g = parseInt(input.value, 10);
+      if (!(g >= 0 && g <= 999) || input.value === '') { form.querySelector('.sg-err').textContent = 'Type a number.'; input.focus(); return; }
+      showResult(g);
+    });
+    setTimeout(function () { input.focus(); }, 50);
+  }
+
+  function showResult(mine) {
+    var answer = stars.length, off = Math.abs(mine - answer);
+    addTry(key, { answer: answer, guess: mine });
+    var n = left();
+    body.innerHTML = ''
+      + '<p class="sg-verdict">' + verdict(answer, mine) + '</p>'
+      + '<p class="sg-facts">There were <b>' + answer + ' stars</b>. You guessed <b>' + mine + '</b>'
+      + (off ? ', ' + off + ' too ' + (mine > answer ? 'many' : 'few') : ', exactly right') + '.</p>'
+      + '<div class="sg-stage">' + sprinkleSvg(stars, false) + '<span class="sg-count">' + answer + '</span></div>'
+      + '<div class="sg-curve">' + curveSvg(answer, mine) + '</div>'
+      + (n ? '<button type="button" class="sg-btn" id="sgAgain">Try again (' + n + ' left)</button>'
+           : '<button type="button" class="sg-btn" id="sgAgain">See my scores</button>')
+      + '<button type="button" class="sg-btn ghost" id="sgBack">Back to my order</button>';
+    body.querySelector('#sgAgain').addEventListener('click', n ? showLook : showSummary);
+    body.querySelector('#sgBack').addEventListener('click', close);
+  }
+
+  function showSummary() {
+    stopTimer();
+    var list = getTries(key), best = -1, bestOff = Infinity;
+    list.forEach(function (t, i) { var o = Math.abs(t.guess - t.answer); if (o < bestOff) { bestOff = o; best = i; } });
+    body.innerHTML = ''
+      + '<p class="sg-head">That’s your ' + MAX_TRIES + ' tries!</p>'
+      + '<p class="sg-body">' + (bestOff === 0 ? 'You got one <b>exactly right</b>. Sharp eyes!'
+          : 'Your best was <b>' + bestOff + ' off</b>.') + ' Come back with your next order for 3 more.</p>'
+      + '<ul class="sg-list">' + list.map(function (t, i) {
+          var o = Math.abs(t.guess - t.answer);
+          return '<li' + (i === best ? ' class="best"' : '') + '><span>Try ' + (i + 1) + ': <b>' + t.answer + '</b> stars, you said <b>' + t.guess + '</b></span>'
+            + '<span>' + (o ? o + ' off' : 'exact!') + '</span></li>';
+        }).join('') + '</ul>'
+      + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
+    body.querySelector('#sgBack').addEventListener('click', close);
+  }
+
+  function open(opts) {
+    build();
+    key = String((opts && opts.key) || 'no-ref');
+    overlay.querySelector('#sgLabel').textContent = (opts && opts.label) || '';
+    lastFocus = document.activeElement;
+    overlay.style.display = 'flex';
+    overlay.setAttribute('aria-hidden', 'false');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+    showIntro();
+  }
+
+  function close() {
+    if (!overlay) return;
+    stopTimer();
+    stars = null;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    setTimeout(function () { if (!overlay.classList.contains('is-open')) overlay.style.display = 'none'; }, 260);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  window.StarGame = { open: open, close: close };
+})();
