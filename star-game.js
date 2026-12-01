@@ -77,6 +77,8 @@
     + '#sgOverlay .sg-facts b{color:var(--green-deep,#1F3B2C);}'
     + '#sgOverlay .sg-curve{background:var(--tint,#EEF3EA);border:1px solid var(--line,#E2D9C9);border-radius:3px;padding:12px 10px 10px;margin:0 0 16px;}'
     + '#sgOverlay .sg-curve svg{display:block;width:100%;height:auto;overflow:visible;}'
+    + '#sgOverlay .sg-note{font-size:13px;line-height:1.45;color:var(--green-soft,#5B7A63);margin:6px 0 0;}'
+    + '#sgOverlay .sg-note b{color:var(--green-deep,#1F3B2C);}'
     + '#sgOverlay .sg-list{list-style:none;padding:0;margin:0 0 16px;text-align:left;border-top:1px solid var(--line,#E2D9C9);}'
     + '#sgOverlay .sg-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line,#E2D9C9);font-size:15px;color:var(--green-soft,#5B7A63);}'
     + '#sgOverlay .sg-list li b{color:var(--green-deep,#1F3B2C);}'
@@ -145,68 +147,101 @@
     return out + '</svg>';
   }
 
-  // A bell around the answer (the spread guesses like this usually have),
-  // with the guess marked as a star on it.
+  // The guess on a curve: the little Gens Matcha star (img/star.png, 88x80),
+  // centred on the point.
+  var MARKER_SRC = window.STAR_GAME_MARKER || '/img/star.png', MW = 26, MH = Math.round(26 * 80 / 88);
+  function marker(x, y) {
+    return '<image href="' + MARKER_SRC + '" width="' + MW + '" height="' + MH + '" x="' + (x - MW / 2).toFixed(1)
+      + '" y="' + (y - MH / 2 - 2).toFixed(1) + '"/>';
+  }
+
+  // ---- How people usually guess -----------------------------------------------------
+  // From a quick flash, small sets get counted right but bigger ones get
+  // underestimated, more so the bigger they are, and guesses spread wider.
+  // So the curve peaks at the usual guess, not at the answer: e.g. 8 -> 8,
+  // 24 -> about 19, 40 -> about 28. Shape is log-normal (a longer tail on
+  // the high side), which is how such guesses spread.
+  function typicalGuess(a) { return a <= 8 ? a : 8 * Math.pow(a / 8, 0.78); }
+  function spreadLog(a) { return Math.min(0.26, 0.08 + 0.006 * Math.max(0, a - 6)); }
+  // How common a guess of x is (1 at the peak).
+  function guessDensity(a, x) {
+    if (x <= 0) return 0;
+    var m = Math.log(typicalGuess(a)), sd = spreadLog(a);
+    var z = (Math.log(x) - m) / sd;
+    var peak = Math.exp(m - sd * sd);                 // where a log-normal density tops out
+    var zp = (Math.log(peak) - m) / sd;
+    return Math.exp(-0.5 * z * z) / x / (Math.exp(-0.5 * zp * zp) / peak);
+  }
+
+  function curvePath(f, lo, hi, X, Y) {
+    var line = '';
+    for (var i = 0; i <= 120; i++) { var x = lo + (hi - lo) * i / 120; line += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(f(x)).toFixed(1) + ' '; }
+    return { line: line, area: line + 'L' + X(hi).toFixed(1) + ' ' + Y(0) + ' L' + X(lo).toFixed(1) + ' ' + Y(0) + ' Z' };
+  }
+
+  // One round: the curve of usual guesses, the answer as a line, the guess as a star.
   function curveSvg(answer, mine) {
-    var CW = 320, CH = 128, base = CH - 26, top = 30;
-    var sd = Math.max(2, answer * 0.22);
-    var lo = Math.max(0, Math.floor(Math.min(answer - 3 * sd, mine - 2))), hi = Math.ceil(Math.max(answer + 3 * sd, mine + 2));
-    function dens(x) { var z = (x - answer) / sd; return Math.exp(-0.5 * z * z); }
+    var CW = 320, CH = 132, base = CH - 26, top = 32;
+    var m = typicalGuess(answer), sd = spreadLog(answer);
+    var lo = Math.max(0, Math.floor(Math.min(m * Math.exp(-2.8 * sd), mine, answer) - 2));
+    var hi = Math.ceil(Math.max(m * Math.exp(2.8 * sd), mine, answer) + 2);
+    function f(x) { return guessDensity(answer, x); }
     function X(v) { return 6 + (CW - 12) * (v - lo) / (hi - lo); }
     function Y(d) { return base - (base - top) * d; }
-    var line = '';
-    for (var i = 0; i <= 90; i++) { var x = lo + (hi - lo) * i / 90; line += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(dens(x)).toFixed(1) + ' '; }
-    var area = line + 'L' + X(hi).toFixed(1) + ' ' + base + ' L' + X(lo).toFixed(1) + ' ' + base + ' Z';
-
-    var ax = X(answer), mx = X(mine), my = Y(dens(mine));
-    var youA = 'middle', ansA = 'middle';
-    if (Math.abs(mx - ax) < 34 && mine !== answer) { if (mine < answer) { youA = 'end'; ansA = 'start'; } else { youA = 'start'; ansA = 'end'; } }
-    if (mx < 30) youA = 'start'; if (mx > CW - 30) youA = 'end';
-
+    var c = curvePath(f, lo, hi, X, Y);
+    var ax = X(answer), mx = X(mine), my = Y(f(mine));
+    var youA = mx < 30 ? 'start' : mx > CW - 30 ? 'end' : 'middle';
+    var ansA = ax < 40 ? 'start' : ax > CW - 40 ? 'end' : 'middle';
     var deep = 'var(--green-deep,#1F3B2C)', soft = 'var(--green-soft,#5B7A63)';
-    return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Answer ' + answer + ', you guessed ' + mine + '">'
-      + '<path d="' + area + '" fill="#fff" fill-opacity=".7"/>'
-      + '<path d="' + line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
+    return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Answer ' + answer + ', you guessed ' + mine + ', most people guess about ' + Math.round(m) + '">'
+      + '<path d="' + c.area + '" fill="#fff" fill-opacity=".7"/>'
+      + '<path d="' + c.line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
       + '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="' + soft + '"/>'
-      + '<line x1="' + ax + '" x2="' + ax + '" y1="' + (top - 8) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
-      + '<text x="' + ax + '" y="' + (top - 14) + '" text-anchor="' + ansA + '" font-size="13" font-weight="700" fill="' + deep + '">Answer ' + answer + '</text>'
+      + '<line x1="' + ax + '" x2="' + ax + '" y1="' + (top - 14) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
+      + '<text x="' + ax + '" y="' + (top - 20) + '" text-anchor="' + ansA + '" font-size="13" font-weight="700" fill="' + deep + '">Answer ' + answer + '</text>'
       + '<line x1="' + mx + '" x2="' + mx + '" y1="' + my + '" y2="' + base + '" stroke="var(--brown,#4A3324)" stroke-width="1.5" stroke-dasharray="2 3"/>'
-      + '<g transform="translate(' + mx + ' ' + my + ') scale(.95) translate(-12 -12)"><path d="' + STAR_PATH + '" fill="#F6E17E" stroke="#4A3324" stroke-width="1.6" stroke-linejoin="round"/></g>'
+      + marker(mx, my)
       + '<text x="' + mx + '" y="' + (base + 18) + '" text-anchor="' + youA + '" font-size="13" font-weight="700" fill="var(--brown,#4A3324)">You ' + mine + '</text>'
       + '</svg>';
   }
 
-  // The 3-tries curve: every try on one bell, measured in how far off it was
+  // The 3-tries curve: every try on one curve, measured in how far off it was
   // (as a share of that round's answer), so rounds of any size line up.
-  // Spot on sits in the middle; too few to the left, too many to the right.
+  // The curve is the usual spread for rounds this size, averaged over the
+  // three, so it leans to "too few" the way people's guesses do.
   function summarySvg(list) {
-    var CW = 320, CH = 150, base = CH - 44, top = 26, sd = 22;
+    var CW = 320, CH = 150, base = CH - 44, top = 30;
     var offs = list.map(function (t) { return Math.round(100 * (t.guess - t.answer) / t.answer); });
-    var span = Math.max(60, Math.max.apply(null, offs.map(Math.abs)) + 12);
-    function dens(x) { var z = x / sd; return Math.exp(-0.5 * z * z); }
-    function X(v) { return 6 + (CW - 12) * (v + span) / (2 * span); }
+    function f(pct) {
+      var r = 1 + pct / 100, t = 0;
+      list.forEach(function (x) { t += guessDensity(x.answer, r * x.answer) * x.answer; });
+      return t;
+    }
+    var lo = Math.min(-70, Math.min.apply(null, offs) - 10), hi = Math.max(60, Math.max.apply(null, offs) + 10);
+    lo = Math.max(-95, lo);
+    var peak = 0;
+    for (var i = 0; i <= 200; i++) peak = Math.max(peak, f(lo + (hi - lo) * i / 200));
+    function g(p) { return f(p) / (peak || 1); }
+    function X(v) { return 6 + (CW - 12) * (v - lo) / (hi - lo); }
     function Y(d) { return base - (base - top) * d; }
-    var line = '';
-    for (var i = 0; i <= 90; i++) { var x = -span + 2 * span * i / 90; line += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(dens(x)).toFixed(1) + ' '; }
-    var area = line + 'L' + X(span).toFixed(1) + ' ' + base + ' L' + X(-span).toFixed(1) + ' ' + base + ' Z';
+    var c = curvePath(g, lo, hi, X, Y);
     var deep = 'var(--green-deep,#1F3B2C)', soft = 'var(--green-soft,#5B7A63)', brown = 'var(--brown,#4A3324)';
     var out = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your three tries: '
       + offs.map(function (o) { return (o > 0 ? '+' : '') + o + '%'; }).join(', ') + ' off">'
-      + '<path d="' + area + '" fill="#fff" fill-opacity=".7"/>'
-      + '<path d="' + line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
+      + '<path d="' + c.area + '" fill="#fff" fill-opacity=".7"/>'
+      + '<path d="' + c.line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
       + '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="' + soft + '"/>'
-      + '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 6) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
-      + '<text x="' + X(0) + '" y="' + (top - 12) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + deep + '">Spot on</text>'
+      + '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 16) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
+      + '<text x="' + X(0) + '" y="' + (top - 21) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + deep + '">Spot on</text>'
       + '<text x="8" y="' + (CH - 4) + '" font-size="12" fill="' + soft + '">← too few</text>'
       + '<text x="' + (CW - 8) + '" y="' + (CH - 4) + '" text-anchor="end" font-size="12" fill="' + soft + '">too many →</text>';
     var placed = [];
     offs.forEach(function (o, i) {
-      var mx = X(o), my = Y(dens(o));
-      var row = 0;                                  // drop a label a row lower if it would sit on another
+      var mx = X(o), my = Y(g(o)), row = 0;    // drop a label a row lower if it would sit on another
       while (placed.some(function (p) { return p.row === row && Math.abs(p.x - mx) < 26; })) row++;
       placed.push({ x: mx, row: row });
       out += '<line x1="' + mx + '" x2="' + mx + '" y1="' + my + '" y2="' + base + '" stroke="' + brown + '" stroke-width="1.5" stroke-dasharray="2 3"/>'
-        + '<g transform="translate(' + mx + ' ' + (my - row * 4) + ') scale(.9) translate(-12 -12)"><path d="' + STAR_PATH + '" fill="#F6E17E" stroke="#4A3324" stroke-width="1.6" stroke-linejoin="round"/></g>'
+        + marker(mx, my - row * 5)
         + '<text x="' + mx + '" y="' + (base + 16 + row * 14) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + brown + '">#' + (i + 1) + '</text>';
     });
     return out + '</svg>';
@@ -309,7 +344,9 @@
       + '<p class="sg-facts">There were <b>' + answer + ' stars</b>. You guessed <b>' + mine + '</b>'
       + (off ? ', ' + off + ' too ' + (mine > answer ? 'many' : 'few') : ', exactly right') + '.</p>'
       + '<div class="sg-stage">' + sprinkleSvg(stars, false) + '<span class="sg-count">' + answer + '</span></div>'
-      + '<div class="sg-curve">' + curveSvg(answer, mine) + '</div>'
+      + '<div class="sg-curve">' + curveSvg(answer, mine)
+      + '<p class="sg-note">' + (answer <= 8 ? 'Most people count this many right.'
+          : 'Most people guess around <b>' + Math.round(typicalGuess(answer)) + '</b> for this many.') + '</p></div>'
       + (n ? '<button type="button" class="sg-btn" id="sgAgain">Try again (' + n + ' left)</button>'
            : '<button type="button" class="sg-btn" id="sgAgain">See my scores</button>')
       + '<button type="button" class="sg-btn ghost" id="sgBack">Back to my order</button>';
