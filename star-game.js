@@ -24,7 +24,10 @@
   var TRIES_KEY = 'gm_star_game_tries_v1';
   var W = 400, H = 300;   // the picture's box
   var STAR_PATH = 'M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z';
-  var COLORS = ['#6FA5C9', '#E8734A', '#C3D46A', '#E58AB0', '#F0A04B', '#6FA96B'];   // the confetti palette
+  // The background confetti's colours as the site shows them: the page draws
+  // those stars at 50% see-through over cream, so these are that mix, solid.
+  // (Confetti: #6FA5C9 #E8734A #C3D46A #E58AB0 #F0A04B #6FA96B.)
+  var COLORS = ['#B7D1E0', '#F4B8A0', '#E1E8B0', '#F2C4D4', '#F8CEA1', '#B7D3B1'];
 
   // ---- styles ----------------------------------------------------------------
   var css = ''
@@ -44,7 +47,7 @@
     + '#sgOverlay .sg-tries{font-size:13px;color:var(--green-soft,#5B7A63);margin:10px 0 0;}'
     /* the dotted card the stars land on */
     + '#sgOverlay .sg-stage{position:relative;width:100%;aspect-ratio:4/3;margin:0 0 14px;border:1px solid var(--line,#E2D9C9);border-radius:3px;overflow:hidden;'
-    + 'background:#fff radial-gradient(circle,#DCE3EC 1.4px,transparent 1.6px) 0 0/18px 18px;}'
+    + 'background:var(--cream,#FFFDF7) radial-gradient(circle,#E6E9EC 1.3px,transparent 1.5px) 0 0/18px 18px;}'
     + '#sgOverlay .sg-stage svg{display:block;width:100%;height:100%;transition:opacity .3s ease;}'
     + '#sgOverlay .sg-stage.is-hidden svg{opacity:0;}'
     + '#sgOverlay .sg-q{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:72px;font-weight:700;color:var(--line,#E2D9C9);}'
@@ -173,6 +176,42 @@
       + '</svg>';
   }
 
+  // The 3-tries curve: every try on one bell, measured in how far off it was
+  // (as a share of that round's answer), so rounds of any size line up.
+  // Spot on sits in the middle; too few to the left, too many to the right.
+  function summarySvg(list) {
+    var CW = 320, CH = 150, base = CH - 44, top = 26, sd = 22;
+    var offs = list.map(function (t) { return Math.round(100 * (t.guess - t.answer) / t.answer); });
+    var span = Math.max(60, Math.max.apply(null, offs.map(Math.abs)) + 12);
+    function dens(x) { var z = x / sd; return Math.exp(-0.5 * z * z); }
+    function X(v) { return 6 + (CW - 12) * (v + span) / (2 * span); }
+    function Y(d) { return base - (base - top) * d; }
+    var line = '';
+    for (var i = 0; i <= 90; i++) { var x = -span + 2 * span * i / 90; line += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(dens(x)).toFixed(1) + ' '; }
+    var area = line + 'L' + X(span).toFixed(1) + ' ' + base + ' L' + X(-span).toFixed(1) + ' ' + base + ' Z';
+    var deep = 'var(--green-deep,#1F3B2C)', soft = 'var(--green-soft,#5B7A63)', brown = 'var(--brown,#4A3324)';
+    var out = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your three tries: '
+      + offs.map(function (o) { return (o > 0 ? '+' : '') + o + '%'; }).join(', ') + ' off">'
+      + '<path d="' + area + '" fill="#fff" fill-opacity=".7"/>'
+      + '<path d="' + line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
+      + '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="' + soft + '"/>'
+      + '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 6) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
+      + '<text x="' + X(0) + '" y="' + (top - 12) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + deep + '">Spot on</text>'
+      + '<text x="8" y="' + (CH - 4) + '" font-size="12" fill="' + soft + '">← too few</text>'
+      + '<text x="' + (CW - 8) + '" y="' + (CH - 4) + '" text-anchor="end" font-size="12" fill="' + soft + '">too many →</text>';
+    var placed = [];
+    offs.forEach(function (o, i) {
+      var mx = X(o), my = Y(dens(o));
+      var row = 0;                                  // drop a label a row lower if it would sit on another
+      while (placed.some(function (p) { return p.row === row && Math.abs(p.x - mx) < 26; })) row++;
+      placed.push({ x: mx, row: row });
+      out += '<line x1="' + mx + '" x2="' + mx + '" y1="' + my + '" y2="' + base + '" stroke="' + brown + '" stroke-width="1.5" stroke-dasharray="2 3"/>'
+        + '<g transform="translate(' + mx + ' ' + (my - row * 4) + ') scale(.9) translate(-12 -12)"><path d="' + STAR_PATH + '" fill="#F6E17E" stroke="#4A3324" stroke-width="1.6" stroke-linejoin="round"/></g>'
+        + '<text x="' + mx + '" y="' + (base + 16 + row * 14) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + brown + '">#' + (i + 1) + '</text>';
+    });
+    return out + '</svg>';
+  }
+
   function verdict(answer, mine) {
     var off = Math.abs(mine - answer), pct = off / answer;
     if (off === 0) return 'Bullseye!';
@@ -288,9 +327,10 @@
           : 'Your best was <b>' + bestOff + ' off</b>.') + ' Come back with your next order for 3 more.</p>'
       + '<ul class="sg-list">' + list.map(function (t, i) {
           var o = Math.abs(t.guess - t.answer);
-          return '<li' + (i === best ? ' class="best"' : '') + '><span>Try ' + (i + 1) + ': <b>' + t.answer + '</b> stars, you said <b>' + t.guess + '</b></span>'
+          return '<li' + (i === best ? ' class="best"' : '') + '><span>#' + (i + 1) + ': <b>' + t.answer + '</b> stars, you said <b>' + t.guess + '</b></span>'
             + '<span>' + (o ? o + ' off' : 'exact!') + '</span></li>';
         }).join('') + '</ul>'
+      + (list.length ? '<div class="sg-curve">' + summarySvg(list) + '</div>' : '')
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }
