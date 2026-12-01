@@ -2,7 +2,8 @@
    Star Light: a little game for the wait after ordering (Holland for now).
 
    Stars flash for 5 seconds; the customer guesses how many there were,
-   then sees their guess on a curve of how people usually guess. Every
+   then sees their guess among what a crowd would usually guess, and
+   what share of people they beat. Every
    round is freshly made: a random count (6-150, never close to an
    earlier round in the same order) in a layout the order hasn't had yet
    (scatter, clumps, grid, mirror, giants). Each order gets 3 goes.
@@ -82,6 +83,15 @@
     + '#sgOverlay .sg-curve svg{display:block;width:100%;height:auto;overflow:visible;}'
     + '#sgOverlay .sg-note{font-size:13px;line-height:1.45;color:var(--green-soft,#5B7A63);margin:6px 0 0;}'
     + '#sgOverlay .sg-note b{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-rank{font-size:17px;font-weight:700;color:var(--green-deep,#1F3B2C);margin:8px 0 2px;}'
+    + '#sgOverlay .sg-tries-list{margin:0 0 8px;text-align:left;}'
+    + '#sgOverlay .sg-try{background:var(--tint,#EEF3EA);border:1px solid var(--line,#E2D9C9);border-radius:3px;padding:10px 10px 6px;margin:0 0 8px;}'
+    + '#sgOverlay .sg-try.best{border-color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-try svg{display:block;width:100%;height:auto;overflow:visible;}'
+    + '#sgOverlay .sg-try-line{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--green-soft,#5B7A63);margin:0 0 4px;}'
+    + '#sgOverlay .sg-try-line b{color:var(--green-deep,#1F3B2C);}'
+    + '#sgOverlay .sg-try-beat{font-weight:700;color:var(--green-deep,#1F3B2C);white-space:nowrap;}'
+    + '#sgOverlay .sg-key{margin:0 0 14px;}'
     + '#sgOverlay .sg-list{list-style:none;padding:0;margin:0 0 16px;text-align:left;border-top:1px solid var(--line,#E2D9C9);}'
     + '#sgOverlay .sg-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line,#E2D9C9);font-size:15px;color:var(--green-soft,#5B7A63);}'
     + '#sgOverlay .sg-list li b{color:var(--green-deep,#1F3B2C);}'
@@ -143,7 +153,7 @@
   }
 
   // How they're laid out. Each one fools the eye in its own way, and `bias`
-  // is how much it moves the usual guess (see guessDensity):
+  // is how much it moves the usual guess (see typicalGuess):
   //   scatter  plain random sprinkle (the baseline)
   //   clumps   bunched in same-colour groups: bunched and grouped stars
   //            look like fewer (Krueger 1972; grouping by proximity and colour)
@@ -154,9 +164,9 @@
   //            just harder to count)
   var LAYOUTS = {
     scatter: { bias: 1.00, note: '' },
-    clumps:  { bias: 0.86, note: 'Bunched-up stars look like fewer, so' },
-    grid:    { bias: 1.10, note: 'Neat, even spacing looks like more, so' },
-    mirror:  { bias: 0.92, note: 'Mirror patterns look like fewer, so' },
+    clumps:  { bias: 0.9, note: 'Bunched-up stars look like fewer, so' },
+    grid:    { bias: 1.08, note: 'Neat, even spacing looks like more, so' },
+    mirror:  { bias: 0.94, note: 'Mirror patterns look like fewer, so' },
     giants:  { bias: 1.00, note: '' }
   };
   var LAYOUT_IDS = Object.keys(LAYOUTS);
@@ -261,112 +271,114 @@
   }
 
   // ---- How people usually guess -----------------------------------------------------
-  // Built from what studies of guessing counts at a glance found:
-  //  - Up to about 20 things, the usual guess is close to right; past about
-  //    20 people guess more and more too low (a power curve with an exponent
-  //    of about 0.75). Krueger 1972/1982; Krueger & co. "second elbow" (2019).
-  //  - With 5 seconds a handful can simply be counted, so very small rounds
-  //    are nearly always right.
-  //  - Guesses spread in proportion to their size (Weber's law), about +/-20%
-  //    once there are too many to count, on a log-normal shape.
-  //  - The layout moves the usual guess (LAYOUTS bias above).
+  // A model of what a crowd would guess for a round, built from studies of
+  // judging counts at a glance, plus what 5 seconds of looking allows:
+  //  - Some people simply count it. With 5 seconds that's most people for a
+  //    handful, about half at a dozen, few past 20, almost nobody past 30
+  //    (pExact). They all land exactly on the answer: the spike.
+  //  - Everyone else estimates. Up to about 20 those estimates centre close
+  //    to right; past 20 they run low, more so the bigger the round
+  //    (Krueger 1972/1982; the "second elbow" at ~20, 2019). People here get
+  //    5 seconds and usually count part of it first, so the drop is gentler
+  //    than in a split-second flash: 88 -> ~72, 150 -> ~116.
+  //  - Estimates spread in proportion to their size (Weber's law), on a
+  //    log-normal shape, tight for small rounds and about +/-18% for big ones.
+  //  - The layout nudges the estimates (LAYOUTS bias above).
+  function pExact(n) { return 0.95 / (1 + Math.exp((n - 14) / 3.5)); }
   function typicalGuess(n, layout) {
-    var m = n <= 20 ? Math.pow(n, 0.98) : Math.pow(20, 0.98) * Math.pow(n / 20, 0.75);
+    var m = n <= 20 ? Math.pow(n, 0.98) : Math.pow(20, 0.98) * Math.pow(n / 20, 0.9);
     var bias = (LAYOUTS[layout] || LAYOUTS.scatter).bias;
-    // the pull grows as counting gets harder (tiny sets get counted whatever the layout)
-    var w = Math.min(1, Math.max(0, (n - 6) / 14));
+    var w = Math.min(1, Math.max(0, (n - 6) / 14));   // tiny rounds get counted whatever the layout
     return m * (1 + (bias - 1) * w);
   }
-  function spreadLog(n) { return n <= 5 ? 0.04 : Math.min(0.2, 0.04 + 0.016 * (n - 5)); }
-  // How common a guess of x is for n stars in that layout (1 at the peak).
-  function guessDensity(n, x, layout) {
-    if (x <= 0) return 0;
-    var m = Math.log(typicalGuess(n, layout)), sd = spreadLog(n);
-    var z = (Math.log(x) - m) / sd;
-    var peak = Math.exp(m - sd * sd);                 // where a log-normal tops out
-    var zp = (Math.log(peak) - m) / sd;
-    return Math.exp(-0.5 * z * z) / x / (Math.exp(-0.5 * zp * zp) / peak);
-  }
+  function spreadLog(n) { return n <= 5 ? 0.05 : Math.min(0.18, 0.05 + 0.01 * (n - 5)); }
 
-  function curvePath(f, lo, hi, X, Y) {
-    var line = '';
-    for (var i = 0; i <= 120; i++) { var x = lo + (hi - lo) * i / 120; line += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(f(x)).toFixed(1) + ' '; }
-    return { line: line, area: line + 'L' + X(hi).toFixed(1) + ' ' + Y(0) + ' L' + X(lo).toFixed(1) + ' ' + Y(0) + ' Z' };
+  function erf(x) {                                  // Abramowitz & Stegun 7.1.26
+    var t = 1 / (1 + 0.3275911 * Math.abs(x));
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return x >= 0 ? y : -y;
   }
+  function logNormCdf(x, m, sd) { return x <= 0 ? 0 : 0.5 * (1 + erf((Math.log(x) - m) / (sd * Math.SQRT2))); }
 
-  // One round: the curve of usual guesses, the answer as a line, the guess as a star.
-  function curveSvg(answer, mine, layout) {
-    var CW = 320, CH = 132, base = CH - 26, top = 32;
-    var m = typicalGuess(answer, layout), sd = spreadLog(answer);
-    var lo = Math.max(0, Math.floor(Math.min(m * Math.exp(-2.8 * sd), mine, answer) - 2));
-    var hi = Math.ceil(Math.max(m * Math.exp(2.8 * sd), mine, answer) + 2);
-    function f(x) { return guessDensity(answer, x, layout); }
-    function X(v) { return 6 + (CW - 12) * (v - lo) / (hi - lo); }
-    function Y(d) { return base - (base - top) * d; }
-    var c = curvePath(f, lo, hi, X, Y);
-    var ax = X(answer), mx = X(mine), my = Y(f(mine));
-    var youA = mx < 30 ? 'start' : mx > CW - 30 ? 'end' : 'middle';
-    var ansA = ax < 40 ? 'start' : ax > CW - 40 ? 'end' : 'middle';
-    var deep = 'var(--green-deep,#1F3B2C)', soft = 'var(--green-soft,#5B7A63)';
-    return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Answer ' + answer + ', you guessed ' + mine + ', most people guess about ' + Math.round(m) + '">'
-      + '<path d="' + c.area + '" fill="#fff" fill-opacity=".7"/>'
-      + '<path d="' + c.line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
-      + '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="' + soft + '"/>'
-      + '<line x1="' + ax + '" x2="' + ax + '" y1="' + (top - 14) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
-      + '<text x="' + ax + '" y="' + (top - 20) + '" text-anchor="' + ansA + '" font-size="13" font-weight="700" fill="' + deep + '">Answer ' + answer + '</text>'
-      + '<line x1="' + mx + '" x2="' + mx + '" y1="' + my + '" y2="' + base + '" stroke="var(--brown,#4A3324)" stroke-width="1.5" stroke-dasharray="2 3"/>'
-      + marker(mx, my)
-      + '<text x="' + mx + '" y="' + (base + 18) + '" text-anchor="' + youA + '" font-size="13" font-weight="700" fill="var(--brown,#4A3324)">You ' + mine + '</text>'
-      + '</svg>';
-  }
-
-  // The 3-tries curve: every try on one curve, measured in how far off it was
-  // (as a share of that round's answer), so rounds of any size line up.
-  // The curve is the usual spread for rounds this size, averaged over the
-  // three, so it leans to "too few" the way people's guesses do.
-  function summarySvg(list) {
-    var CW = 320, CH = 150, base = CH - 44, top = 30;
-    var offs = list.map(function (t) { return Math.round(100 * (t.guess - t.answer) / t.answer); });
-    function f(pct) {
-      var r = 1 + pct / 100, t = 0;
-      list.forEach(function (x) { t += guessDensity(x.answer, r * x.answer, x.layout) * x.answer; });
-      return t;
+  // The share of people who'd say exactly k, for a round of n stars.
+  function makeCrowd(n, layout) {
+    var pe = pExact(n), m = Math.log(typicalGuess(n, layout)), sd = spreadLog(n);
+    function p(k) {
+      if (k < 1) return 0;
+      var est = logNormCdf(k + 0.5, m, sd) - logNormCdf(k - 0.5, m, sd);
+      return (1 - pe) * est + (k === n ? pe : 0);
     }
-    var lo = Math.min(-70, Math.min.apply(null, offs) - 10), hi = Math.max(60, Math.max.apply(null, offs) + 10);
-    lo = Math.max(-95, lo);
-    var peak = 0;
-    for (var i = 0; i <= 200; i++) peak = Math.max(peak, f(lo + (hi - lo) * i / 200));
-    function g(p) { return f(p) / (peak || 1); }
-    function X(v) { return 6 + (CW - 12) * (v - lo) / (hi - lo); }
-    function Y(d) { return base - (base - top) * d; }
-    var c = curvePath(g, lo, hi, X, Y);
-    var deep = 'var(--green-deep,#1F3B2C)', soft = 'var(--green-soft,#5B7A63)', brown = 'var(--brown,#4A3324)';
-    var out = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your three tries: '
-      + offs.map(function (o) { return (o > 0 ? '+' : '') + o + '%'; }).join(', ') + ' off">'
-      + '<path d="' + c.area + '" fill="#fff" fill-opacity=".7"/>'
-      + '<path d="' + c.line + '" fill="none" stroke="' + soft + '" stroke-width="2"/>'
-      + '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="' + soft + '"/>'
-      + '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 16) + '" y2="' + base + '" stroke="' + deep + '" stroke-width="2"/>'
-      + '<text x="' + X(0) + '" y="' + (top - 21) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + deep + '">Spot on</text>'
-      + '<text x="8" y="' + (CH - 4) + '" font-size="12" fill="' + soft + '">← too few</text>'
-      + '<text x="' + (CW - 8) + '" y="' + (CH - 4) + '" text-anchor="end" font-size="12" fill="' + soft + '">too many →</text>';
-    var placed = [];
-    offs.forEach(function (o, i) {
-      var mx = X(o), my = Y(g(o)), row = 0;    // drop a label a row lower if it would sit on another
-      while (placed.some(function (p) { return p.row === row && Math.abs(p.x - mx) < 26; })) row++;
-      placed.push({ x: mx, row: row });
-      out += '<line x1="' + mx + '" x2="' + mx + '" y1="' + my + '" y2="' + base + '" stroke="' + brown + '" stroke-width="1.5" stroke-dasharray="2 3"/>'
-        + marker(mx, my - row * 5)
-        + '<text x="' + mx + '" y="' + (base + 16 + row * 14) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + brown + '">#' + (i + 1) + '</text>';
+    return { n: n, p: p, pe: pe, typical: Math.round(typicalGuess(n, layout)),
+             top: Math.ceil(Math.exp(m + 3.2 * sd)) + 2, bottom: Math.max(1, Math.floor(Math.exp(m - 3.2 * sd)) - 2) };
+  }
+
+  // Krillion-style: the share of the crowd this guess beat (ties count half).
+  function closerThan(crowd, guess) {
+    var mine = Math.abs(guess - crowd.n), beat = 0, tie = 0, hi = Math.max(crowd.top, guess, crowd.n) * 2 + 10;
+    for (var k = 1; k <= hi; k++) {
+      var d = Math.abs(k - crowd.n), q = crowd.p(k);
+      if (d > mine) beat += q; else if (d === mine) tie += q;
+    }
+    return Math.max(0, Math.min(99, Math.round(100 * (beat + tie / 2))));
+  }
+
+  // The crowd as bars, one per guess (grouped when the range is wide).
+  // The answer's bar is dark green, the guess is the Gens Matcha star.
+  function crowdSvg(crowd, guess, opts) {
+    opts = opts || {};
+    var CW = 320, CH = opts.small ? 74 : 124, base = CH - (opts.small ? 18 : 30), top = opts.small ? 16 : 22;
+    var lo = Math.max(1, Math.min(crowd.bottom, crowd.n, guess) - 1), hi = Math.max(crowd.top, crowd.n, guess) + 1;
+    var span = hi - lo + 1, step = Math.max(1, Math.ceil(span / 46)), bins = [];
+    lo = Math.max(1, lo - ((lo - 1) % step));
+    for (var x = lo; x <= hi; x += step) {
+      var t = 0;
+      for (var k = x; k < x + step; k++) t += crowd.p(k);
+      bins.push({ a: x, b: x + step - 1, p: t });
+    }
+    var maxP = Math.max.apply(null, bins.map(function (b) { return b.p; })) || 1;
+    var bw = (CW - 12) / bins.length;
+    function binOf(v) { for (var i = 0; i < bins.length; i++) if (v >= bins[i].a && v <= bins[i].b) return i; return v < lo ? 0 : bins.length - 1; }
+    var ai = binOf(crowd.n), gi = binOf(guess);
+    var out = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'
+      + crowd.n + ' stars. You guessed ' + guess + '. Most people guess around ' + crowd.typical + '.">';
+    bins.forEach(function (bn, i) {
+      var h = Math.max(bn.p > 0.0005 ? 1.5 : 0, (base - top) * bn.p / maxP);
+      out += '<rect x="' + (6 + i * bw + 0.6).toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + Math.max(1, bw - 1.2).toFixed(1)
+        + '" height="' + h.toFixed(1) + '" rx="1" fill="' + (i === ai ? 'var(--green-deep,#1F3B2C)' : 'var(--green-soft,#5B7A63)') + '"'
+        + (i === ai ? '' : ' fill-opacity=".45"') + '/>';
     });
+    out += '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="var(--green-soft,#5B7A63)"/>';
+    var gx = 6 + (gi + 0.5) * bw, gh = (base - top) * bins[gi].p / maxP;
+    out += marker(gx, Math.max(top - 2, base - gh - 11));
+    if (!opts.small) {
+      var ax = 6 + (ai + 0.5) * bw, ly = base + 18;
+      function anchor(x) { return x < 40 ? 'start' : x > CW - 40 ? 'end' : 'middle'; }
+      if (ai === gi) {
+        out += '<text x="' + ax + '" y="' + ly + '" text-anchor="' + anchor(ax) + '" font-size="13" font-weight="700" fill="var(--green-deep,#1F3B2C)">'
+          + (guess === crowd.n ? 'Answer ' + crowd.n + ' · you' : 'Answer ' + crowd.n + ' · you ' + guess) + '</text>';
+      } else {
+        var close = Math.abs(ax - gx) < 78;
+        out += '<text x="' + ax + '" y="' + ly + '" text-anchor="' + (close ? (ax > gx ? 'start' : 'end') : anchor(ax)) + '" font-size="13" font-weight="700" fill="var(--green-deep,#1F3B2C)">Answer ' + crowd.n + '</text>'
+          + '<text x="' + gx + '" y="' + ly + '" text-anchor="' + (close ? (gx > ax ? 'start' : 'end') : anchor(gx)) + '" font-size="13" font-weight="700" fill="var(--brown,#4A3324)">You ' + guess + '</text>';
+      }
+    }
     return out + '</svg>';
   }
 
-  function noteFor(answer, layout) {
-    var m = Math.round(typicalGuess(answer, layout));
-    if (Math.abs(m - answer) <= 1 && answer <= 12) return 'Most people count this many right.';
+  // "Closer than 74% of people", or for an exact guess how many others
+  // would also have nailed it.
+  function rankLine(crowd, guess, beat) {
+    if (guess !== crowd.n) return 'Closer than ' + beat + '% of people';
+    var share = Math.round(100 * crowd.p(crowd.n));
+    if (share >= 40) return 'Spot on, like ' + share + '% of people';
+    return 'Spot on! Only about ' + Math.max(1, share) + '% of people get this exactly';
+  }
+
+  function noteFor(crowd, layout) {
+    if (crowd.pe >= 0.5) return 'With this few, most people count them all and get it right.';
     var why = (LAYOUTS[layout] || {}).note;
-    return (why ? why + ' most' : 'Most') + ' people guess around <b>' + m + '</b> for this one.';
+    if (crowd.pe >= 0.15) return 'About ' + Math.round(crowd.pe * 100) + '% of people count them all and get it right; the rest guess around <b>' + crowd.typical + '</b>.';
+    return (why ? why + ' most' : 'Too many to count in time, so most') + ' people guess around <b>' + crowd.typical + '</b>.';
   }
 
   function verdict(answer, mine) {
@@ -461,15 +473,17 @@
 
   function showResult(mine) {
     var answer = stars.length, off = Math.abs(mine - answer);
-    addTry(key, { answer: answer, guess: mine, layout: layout });
+    var crowd = makeCrowd(answer, layout), beat = closerThan(crowd, mine);
+    addTry(key, { answer: answer, guess: mine, layout: layout, beat: beat });
     var n = left();
     body.innerHTML = ''
       + '<p class="sg-verdict">' + verdict(answer, mine) + '</p>'
       + '<p class="sg-facts">There were <b>' + answer + ' stars</b>. You guessed <b>' + mine + '</b>'
       + (off ? ', ' + off + ' too ' + (mine > answer ? 'many' : 'few') : ', exactly right') + '.</p>'
       + '<div class="sg-stage">' + sprinkleSvg(stars, false) + '<span class="sg-count">' + answer + '</span></div>'
-      + '<div class="sg-curve">' + curveSvg(answer, mine, layout)
-      + '<p class="sg-note">' + noteFor(answer, layout) + '</p></div>'
+      + '<div class="sg-curve">' + crowdSvg(crowd, mine)
+      + '<p class="sg-rank">' + rankLine(crowd, mine, beat) + '</p>'
+      + '<p class="sg-note">' + noteFor(crowd, layout) + '</p></div>'
       + (n ? '<button type="button" class="sg-btn" id="sgAgain">Try again (' + n + ' left)</button>'
            : '<button type="button" class="sg-btn" id="sgAgain">See my scores</button>')
       + '<button type="button" class="sg-btn ghost" id="sgBack">Back to my order</button>';
@@ -477,20 +491,29 @@
     body.querySelector('#sgBack').addEventListener('click', close);
   }
 
+  // The 3 tries, each with its own crowd: a round of 9 and a round of 137
+  // can't share one curve. Best try = the one that beat the most people.
   function showSummary() {
     stopTimer();
-    var list = getTries(key), best = -1, bestOff = Infinity;
-    list.forEach(function (t, i) { var o = Math.abs(t.guess - t.answer); if (o < bestOff) { bestOff = o; best = i; } });
+    var list = getTries(key).map(function (t) {
+      var c = makeCrowd(t.answer, t.layout);
+      return { t: t, crowd: c, beat: t.beat != null ? t.beat : closerThan(c, t.guess) };
+    });
+    var best = 0;
+    list.forEach(function (r, i) { if (r.beat > list[best].beat) best = i; });
     body.innerHTML = ''
       + '<p class="sg-head">That’s your ' + MAX_TRIES + ' tries!</p>'
-      + '<p class="sg-body">' + (bestOff === 0 ? 'You got one <b>exactly right</b>. Sharp eyes!'
-          : 'Your best was <b>' + bestOff + ' off</b>.') + ' Come back with your next order for 3 more.</p>'
-      + '<ul class="sg-list">' + list.map(function (t, i) {
-          var o = Math.abs(t.guess - t.answer);
-          return '<li' + (i === best ? ' class="best"' : '') + '><span>#' + (i + 1) + ': <b>' + t.answer + '</b> stars, you said <b>' + t.guess + '</b></span>'
-            + '<span>' + (o ? o + ' off' : 'exact!') + '</span></li>';
-        }).join('') + '</ul>'
-      + (list.length ? '<div class="sg-curve">' + summarySvg(list) + '</div>' : '')
+      + (list.length ? '<p class="sg-body">Your best: ' + (list[best].t.guess === list[best].t.answer
+          ? '<b>spot on</b> with ' + list[best].t.answer + ' stars'
+          : 'closer than <b>' + list[best].beat + '%</b> of people') + '. Come back with your next order for 3 more.</p>' : '')
+      + '<div class="sg-tries-list">' + list.map(function (r, i) {
+          var o = Math.abs(r.t.guess - r.t.answer);
+          return '<div class="sg-try' + (i === best ? ' best' : '') + '">'
+            + '<p class="sg-try-line"><span>#' + (i + 1) + ': <b>' + r.t.answer + '</b> stars, you said <b>' + r.t.guess + '</b>'
+            + (o ? ' (' + o + ' off)' : ' (exact!)') + '</span><span class="sg-try-beat">' + (o ? 'beat ' + r.beat + '%' : 'exact') + '</span></p>'
+            + crowdSvg(r.crowd, r.t.guess, { small: true }) + '</div>';
+        }).join('') + '</div>'
+      + '<p class="sg-note sg-key">Bars: what people usually guess. Dark bar: the answer. Star: you. Beat = share of people you were closer than.</p>'
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }
