@@ -524,7 +524,7 @@
 
   // The crowd's overall scores as bars (0-100), the player as the star.
   function overallSvg(scores, mine) {
-    var CW = 320, CH = 128, base = CH - 30, top = 22, nb = 25, bins = [];
+    var CW = 320, CH = 116, base = CH - 22, top = 22, nb = 25, bins = [];
     for (var i = 0; i < nb; i++) bins.push(0);
     scores.forEach(function (x) { bins[Math.min(nb - 1, Math.floor(x / (100 / nb)))]++; });
     var maxB = Math.max.apply(null, bins) || 1, bw = (CW - 12) / nb, mi = Math.min(nb - 1, Math.floor(mine / (100 / nb)));
@@ -538,8 +538,7 @@
     out += '<line x1="6" x2="' + (CW - 6) + '" y1="' + base + '" y2="' + base + '" stroke="var(--green-soft,#5B7A63)"/>'
       + marker(mx, Math.max(top - 2, base - mh - 11))
       + '<text x="' + Math.min(CW - 40, Math.max(40, mx)) + '" y="' + (base + 17) + '" text-anchor="middle" font-size="13" font-weight="700" fill="var(--brown,#4A3324)">You</text>'
-      + '<text x="8" y="' + (CH - 2) + '" font-size="12" fill="var(--green-soft,#5B7A63)">← further off</text>'
-      + '<text x="' + (CW - 8) + '" y="' + (CH - 2) + '" text-anchor="end" font-size="12" fill="var(--green-soft,#5B7A63)">closer →</text>';
+      ;
     return out + '</svg>';
   }
 
