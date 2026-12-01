@@ -417,6 +417,19 @@
     #closedOverlay .co-container{ max-width:600px; width:100%; position:relative; z-index:1; }
     #closedOverlay .co-icon{ width:210px; max-width:60vw; height:auto; display:block; margin:0 auto 28px; }
     #closedOverlay .co-message{ font-size:19px; color:var(--green-soft); line-height:1.6; margin:0 auto 12px; max-width:44ch; }
+    /* Countdown to the next session, above the message */
+    #closedOverlay .co-countdown{ margin:6px auto 18px; }
+    #closedOverlay .co-countdown[hidden]{ display:none; }
+    #closedOverlay .cd-label{ font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--green-soft); margin:0 0 10px; }
+    #closedOverlay .cd-units{ display:flex; justify-content:center; gap:10px; }
+    #closedOverlay .cd-unit{ min-width:72px; padding:12px 6px 9px; background:var(--tint); border:1px solid var(--line); border-radius:10px;
+      display:flex; flex-direction:column; align-items:center; }
+    #closedOverlay .cd-num{ font-size:34px; line-height:1; font-weight:700; color:var(--green-deep); font-variant-numeric:tabular-nums; }
+    #closedOverlay .cd-name{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--green-soft); margin-top:6px; }
+    @media (max-width:600px){
+      #closedOverlay .cd-unit{ min-width:62px; padding:10px 4px 8px; }
+      #closedOverlay .cd-num{ font-size:28px; }
+    }
     #closedOverlay .co-logo{ position:fixed; bottom:22px; left:26px; width:120px; height:auto; z-index:2; }
 
     /* which outlet is closed, and where else they can go */
@@ -758,7 +771,16 @@
     <div class="co-container">
       <img src="../../img/Icon-Closed.png" alt="Store closed" class="co-icon">
       <p class="co-outlet">Mercury Fest</p>
-      <p class="co-message">Sorry you couldn't get your matcha fix from us today ):</p>
+      <div class="co-countdown" id="coCountdown" hidden aria-live="off">
+        <p class="cd-label" id="cdLabel">Opening in</p>
+        <div class="cd-units">
+          <div class="cd-unit"><span class="cd-num" id="cdD">0</span><span class="cd-name">days</span></div>
+          <div class="cd-unit"><span class="cd-num" id="cdH">00</span><span class="cd-name">hours</span></div>
+          <div class="cd-unit"><span class="cd-num" id="cdM">00</span><span class="cd-name">mins</span></div>
+          <div class="cd-unit"><span class="cd-num" id="cdS">00</span><span class="cd-name">secs</span></div>
+        </div>
+      </div>
+      <p class="co-message" id="coMessage">See you soon!</p>
       <div class="co-other" id="coOther" hidden>
         <p id="coOtherText"></p>
         <a id="coOtherLink" href="#">Order from there</a>
@@ -2109,6 +2131,55 @@
   }
 
 
+  /* ---- Closed screen: countdown + "see you" line, from the event dates ----
+     Before a session: counts down to it, and says when ("See you tomorrow!").
+     During a session with the sheet's Open box unticked: "Back in a moment".
+     After the last session: a thank-you, no countdown. Singapore time. */
+  var cdTimer = null;
+  function mfCountdown(dates){
+    var box = document.getElementById('coCountdown'), msg = document.getElementById('coMessage');
+    var list = (dates || []).filter(function(d){ return d && d.start && d.end; })
+                            .sort(function(a, b){ return a.start - b.start; });
+    function sgDay(ms){ return new Date(+ms + 8*3600000).toISOString().slice(0, 10); }
+    function hourLabel(ms){
+      var dt = new Date(+ms + 8*3600000), h = dt.getUTCHours(), m = dt.getUTCMinutes();
+      return (h % 12 || 12) + (m ? ':' + (m < 10 ? '0' : '') + m : '') + (h >= 12 ? 'pm' : 'am');
+    }
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function tick(){
+      var now = Date.now();
+      var during = list.filter(function(d){ return d.start <= now && now < d.end; })[0];
+      var next = list.filter(function(d){ return d.start > now; })[0];
+      if(during){
+        box.hidden = true;
+        msg.textContent = 'Back in a moment! Hang tight :)';
+        return;
+      }
+      if(!next){
+        box.hidden = true;
+        msg.textContent = list.length ? 'Thanks for coming to Mercury Fest! See you at our shops ⭐' : 'See you soon!';
+        if(cdTimer){ clearInterval(cdTimer); cdTimer = null; }
+        return;
+      }
+      var left = Math.max(0, next.start - now), s = Math.floor(left / 1000);
+      document.getElementById('cdD').textContent = Math.floor(s / 86400);
+      document.getElementById('cdH').textContent = pad(Math.floor(s % 86400 / 3600));
+      document.getElementById('cdM').textContent = pad(Math.floor(s % 3600 / 60));
+      document.getElementById('cdS').textContent = pad(s % 60);
+      box.hidden = false;
+      var today = sgDay(now), day = sgDay(next.start);
+      var tomorrow = sgDay(now + 86400000);
+      var wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(+next.start + 8*3600000).getUTCDay()];
+      var dnum = +day.slice(8), mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+day.slice(5, 7) - 1];
+      msg.textContent = day === today    ? 'See you at ' + hourLabel(next.start) + '!'
+                      : day === tomorrow ? 'See you tomorrow!'
+                      : 'See you on ' + wd + ' ' + dnum + ' ' + mon + '!';
+      if(left <= 0) location.reload();   // it's time: the sheet decides if we're open
+    }
+    tick();
+    if(!cdTimer) cdTimer = setInterval(tick, 1000);
+  }
+
   // ---- Show the in-page closed overlay ----
   function showClosed(animate){
     // Mercury Fest has no picker to go back to: its closed screen is on this page.
@@ -2255,6 +2326,7 @@
         // grey out anything ticked in Item-Status (drinks and milks)
         applySoldOut(me.soldOut, me.soldOutMilks);
         schedule.render(me.dates);
+        mfCountdown(me.dates);
       }
 
       // Ask who they are, every visit, but only when there's a menu behind the
@@ -2275,6 +2347,7 @@
           if (!me2.open) { showClosed(false); return; }
           applySoldOut(me2.soldOut, me2.soldOutMilks);
           schedule.render(me2.dates);
+          mfCountdown(me2.dates);
         }
       }
     })();
