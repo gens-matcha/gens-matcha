@@ -845,6 +845,13 @@
         <p class="so-note-body">Look up <b id="soStarName">&mdash;</b> to find yours in the sky.</p>
       </div>
 
+      <!-- Star Count, a game for the wait (star-game.js) -->
+      <div class="so-game">
+        <p class="so-game-title">Waiting for your drink?</p>
+        <p class="so-game-body">See how many stars you can count in 10 seconds.</p>
+        <button type="button" class="so-game-btn" id="soPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z"/></svg>Play Star Count</button>
+      </div>
+
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
   </div>
@@ -2105,6 +2112,14 @@
     setTimeout(function(){ if(successOverlay.style.opacity === '0') successOverlay.style.display = 'none'; }, 450);
   }
 
+  // Star Count: opens over the confirmation, which stays put underneath
+  const soPlayBtn = document.getElementById('soPlay');
+  if(soPlayBtn){
+    soPlayBtn.addEventListener('click', ()=>{
+      if(window.StarGame) window.StarGame.open({ number: soTime.textContent });
+    });
+  }
+
   if(soCopyBtn){
     soCopyBtn.addEventListener('click', async ()=>{
       try {
@@ -2393,5 +2408,6 @@
   })();
 
   </script>
+  <script src="/mercuryfest/star-game.js" defer></script>
 </body>
 </html>
