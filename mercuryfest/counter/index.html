@@ -371,6 +371,17 @@
   // When each ready number was first seen ready, so it can drop off by itself.
   // Kept in the tablet rather than the sheet — the barista ticks once and the
   // board tidies up after them. Survives a reload of the page.
+  //
+  // A number is remembered for the rest of the day once it has chimed. The
+  // Natura board used to forget numbers (two hours after they went ready, or
+  // the moment one went missing from a single answer, e.g. while the sheet was
+  // being sorted or edited), and a forgotten number that is still ticked Done
+  // chimed again as if it were new. That was the "random" chime. Now:
+  //   - nothing is forgotten for 18 hours, so the next day starts clean
+  //   - a number missing from one answer is not forgotten
+  //   - the memory lives in the page, with localStorage only as a backup for
+  //     reloads, so a tablet that can't save it doesn't chime every poll
+  var FORGET_AFTER_MS = 18 * 60 * 60 * 1000;
   function loadSeen(){
     try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; }
     catch(e){ return {}; }
@@ -378,20 +389,18 @@
   function saveSeen(seen){
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch(e){}
   }
+  var seenMem = loadSeen();
 
   function holdReady(ready){
     var now  = Date.now();
-    var seen = loadSeen();
-    var live = {};
+    var seen = seenMem;
 
     freshlyReady = [];
     ready.forEach(function(n){
-      live[n] = true;
       if (!seen[n]){ seen[n] = now; freshlyReady.push(n); }
     });
-    // Forget anything the barista has un-ticked, or that is long gone.
     Object.keys(seen).forEach(function(n){
-      if (!live[n] || now - seen[n] > 2 * 60 * 60 * 1000) delete seen[n];
+      if (now - seen[n] > FORGET_AFTER_MS) delete seen[n];
     });
     saveSeen(seen);
 
