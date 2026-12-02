@@ -346,6 +346,24 @@
       color:var(--green-deep); background:#fff; border:1px solid var(--line); border-radius:8px;
     }
     #teleHandle:focus{ outline:none; border-color:var(--green-deep); }
+
+    /* Discount code: a small field under the totals */
+    .codeGroup{ margin:0 0 14px; }
+    .codeRow{ display:flex; gap:8px; }
+    #codeInput{
+      flex:1; min-width:0; padding:10px 12px; font-family:inherit; font-size:15px; text-transform:uppercase;
+      color:var(--green-deep); background:#fff; border:1px solid var(--line); border-radius:8px;
+    }
+    #codeInput::placeholder{ text-transform:none; color:var(--green-soft); }
+    #codeInput:focus{ outline:none; border-color:var(--green-deep); }
+    #codeApply{
+      appearance:none; border:1px solid var(--green-deep); border-radius:8px; background:var(--cream);
+      color:var(--green-deep); font-family:inherit; font-weight:700; font-size:14px; padding:10px 16px; cursor:pointer;
+    }
+    #codeApply:disabled, #codeInput:disabled{ opacity:.55; cursor:default; }
+    .codeMsg{ font-size:13px; margin:6px 0 0; min-height:0; }
+    .codeMsg.bad{ color:#C98A6B; }
+    .codeMsg.good{ color:var(--green-deep); font-weight:700; }
     input[type="file"]{
       width:100%; padding:12px; border:1px dashed var(--green-soft); border-radius:8px;
       background:var(--cream); font-family:inherit; color:var(--green-soft); cursor:pointer;
@@ -886,10 +904,22 @@
 
         <div class="row"><span>Subtotal</span><strong id="subtotal">$0.00</strong></div>
         <div class="row" id="freeRow" style="display:none;"><span class="muted" id="freeLabel">Free drink</span><strong id="freeAmount" class="success-text">-$0.00</strong></div>
+        <div class="row" id="codeRow" style="display:none;"><span class="muted" id="codeLabel">Code</span><strong id="codeAmount" class="success-text">-$0.00</strong></div>
         <div class="total-section">
           <div class="row"><span>Total</span><strong id="total">$0.00</strong></div>
         </div>
         <p class="small muted">Prices exclude delivery. Cart saved on this device.</p>
+
+        <!-- Discount code. Checked against the Discount-Codes tab in the sheet;
+             the sheet re-checks it and works out the discount itself on submit. -->
+        <div class="codeGroup">
+          <label class="teleLabel" for="codeInput">Discount code</label>
+          <div class="codeRow">
+            <input type="text" id="codeInput" placeholder="Got a code?" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="30">
+            <button type="button" id="codeApply">Apply</button>
+          </div>
+          <p class="codeMsg" id="codeMsg" aria-live="polite"></p>
+        </div>
 
         <div class="divider"></div>
 
@@ -1114,13 +1144,19 @@
     return best ? { key: best.key, title: best.title, addonsLabel: best.addonsLabel, price: best.unitPrice } : null;
   }
 
+  // The discount code they've applied: { code:'IMASTAR', percent:10 } or null.
+  let appliedCode = null;
+
   function totals(){
     const sub = cart.reduce((s,x)=> s + x.unitPrice * x.qty, 0);
     const totalCups = cart.reduce((sum, x) => sum + x.qty, 0);
     // A bundle is already at its deal price in the subtotal; no separate line.
     const free = freeLine();
-    const discount = free ? free.price : 0;
-    return { sub, total: Math.round((sub - discount) * 100) / 100, discount, totalCups, free };
+    const freeOff = free ? free.price : 0;
+    // A code takes its % off what's left after the free cup. Same sum as code.gs.
+    const codeOff = appliedCode ? Math.round((sub - freeOff) * appliedCode.percent) / 100 : 0;
+    const discount = Math.round((freeOff + codeOff) * 100) / 100;
+    return { sub, total: Math.round((sub - discount) * 100) / 100, discount, codeOff, totalCups, free };
   }
 
   /* Swipe between a drink's photos. Mobile first: the gesture only takes over
@@ -1374,6 +1410,9 @@
   const BUNDLE = products.find(x => x.bundle);
   let nudgeDismissed = false;
   const $freeLabel = document.getElementById('freeLabel');
+  const $codeRow = document.getElementById('codeRow');
+  const $codeLabel = document.getElementById('codeLabel');
+  const $codeAmount = document.getElementById('codeAmount');
   const $freeAmount = document.getElementById('freeAmount');
   const $progressStatus = document.getElementById('progressStatus');
   const $progressFill = document.getElementById('progressFill');
@@ -1525,6 +1564,7 @@
       $items.innerHTML = note + '<div class="empty-cart"><img class="empty-cart-img" src="../../img/Icon-cart.webp" alt=""><p class="muted">Your cart is empty</p></div>';
       $sub.textContent = money(0); $tot.textContent = money(0);
       $freeRow.style.display = 'none';
+      $codeRow.style.display = 'none';
       return;
     }
     $items.innerHTML = note;
@@ -1560,6 +1600,13 @@
       $freeAmount.textContent = '-' + money(t.free.price);
     } else {
       $freeRow.style.display = 'none';
+    }
+    if(appliedCode){
+      $codeRow.style.display = 'flex';
+      $codeLabel.textContent = 'Code ' + appliedCode.code + ' · ' + appliedCode.percent + '% off';
+      $codeAmount.textContent = '-' + money(t.codeOff);
+    } else {
+      $codeRow.style.display = 'none';
     }
     $tot.textContent = money(t.total);
   }
@@ -1817,6 +1864,48 @@
     }, 450);
   });
 
+  // ---- Discount code ----
+  // Apply asks the sheet (GET ?action=code); only a code it knows gets used.
+  const codeInput = document.getElementById('codeInput');
+  const codeApply = document.getElementById('codeApply');
+  const codeMsg   = document.getElementById('codeMsg');
+  function codeNote(text, kind){ codeMsg.textContent = text; codeMsg.className = 'codeMsg' + (kind ? ' ' + kind : ''); }
+  function showCodeButton(){ codeApply.textContent = appliedCode ? 'Remove' : 'Apply'; }
+  function clearCode(){
+    appliedCode = null; codeInput.value = ''; codeInput.disabled = false;
+    codeNote(''); showCodeButton(); renderCart();
+  }
+  function lockCode(on){
+    codeApply.disabled = on;
+    codeInput.disabled = on || !!appliedCode;
+  }
+  async function applyCode(){
+    if(appliedCode){ clearCode(); return; }
+    const code = codeInput.value.trim().toUpperCase();
+    if(!code){ codeNote('Type a code first.', 'bad'); codeInput.focus(); return; }
+    codeApply.disabled = true; codeNote('Checking…');
+    try {
+      // The handle goes along for codes limited per customer.
+      const res = await fetch(APPS_SCRIPT_URL + '?action=code&outlet=' + OUTLET_ID + '&code=' + encodeURIComponent(code)
+                              + '&telegram=' + encodeURIComponent(normHandle(teleInput.value)) + '&t=' + Date.now(),
+                              { cache: 'no-store' });
+      const j = await res.json();
+      if(j && j.ok && j.valid){
+        appliedCode = { code: String(j.code), percent: Number(j.percent) };
+        codeInput.value = appliedCode.code; codeInput.disabled = true;
+        codeNote(appliedCode.percent + '% off applied', 'good');
+      } else {
+        codeNote((j && j.error) || "That code isn't valid.", 'bad');
+      }
+    } catch(e){
+      codeNote("Couldn't check the code. Try again.", 'bad');
+    }
+    codeApply.disabled = false; showCodeButton(); renderCart();
+  }
+  codeApply.addEventListener('click', applyCode);
+  codeInput.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); applyCode(); } });
+  codeInput.addEventListener('input', ()=>{ if(codeMsg.classList.contains('bad')) codeNote(''); });
+
   function setCheckoutDisabled(){
     const hasTelegram = teleInput.value.trim() !== '';
     confirmBtn.disabled = !hasTelegram;
@@ -1840,9 +1929,11 @@
       outlet: OUTLET_ID,
       redeem: !!t.free,
       free_item: t.free ? (t.free.title + ' (' + t.free.addonsLabel + ')') : '',
+      discount_code: appliedCode ? appliedCode.code : '',
       items: JSON.parse(JSON.stringify(cart))
     };
 
+    lockCode(true);   // the amount to pay is set now
     orderRefEl.textContent = orderId;
     qrWrap.style.display = 'block';
     confirmBtn.textContent = 'Order noted ✓';
@@ -1860,6 +1951,7 @@
     cart = []; saveCart(cart); renderCart(); qrWrap.style.display='none';
     confirmBtn.textContent='Check out'; setCheckoutDisabled();
     pendingOrder = null;
+    lockCode(false);
     submitBtn.disabled = true; proofInput.value = ''; proofPreview.textContent = ''; submitStatus.textContent='';
 
     stickyProgressState.isInCheckout = false;
@@ -1940,6 +2032,7 @@
       total: String(order.total),
       redeem: order.redeem ? 'TRUE' : 'FALSE',
       free_item: order.free_item || '',
+      discount_code: order.discount_code || '',
       items: order.items,
       proof: base64
     };
@@ -1984,6 +2077,7 @@
 
         showSuccess(pendingOrder.order_id, pickupTimeStr, stampLine);
 
+        clearCode();   // a code is for one order
         cart = []; saveCart(cart); renderCart();
 
         stickyProgressState.isInCheckout = false;
