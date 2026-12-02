@@ -1885,7 +1885,9 @@
     if(!code){ codeNote('Type a code first.', 'bad'); codeInput.focus(); return; }
     codeApply.disabled = true; codeNote('Checking…');
     try {
-      const res = await fetch(APPS_SCRIPT_URL + '?action=code&outlet=' + OUTLET_ID + '&code=' + encodeURIComponent(code) + '&t=' + Date.now(),
+      // The handle goes along for codes limited per customer.
+      const res = await fetch(APPS_SCRIPT_URL + '?action=code&outlet=' + OUTLET_ID + '&code=' + encodeURIComponent(code)
+                              + '&telegram=' + encodeURIComponent(normHandle(teleInput.value)) + '&t=' + Date.now(),
                               { cache: 'no-store' });
       const j = await res.json();
       if(j && j.ok && j.valid){
