@@ -55,11 +55,11 @@
     .dp-card[data-id="holland"] .dp-status{ --cloth:#9479CF; --s1:rgba(255,255,255,.6); --s2:rgba(160,225,205,.75);
       --s3:rgba(70,40,130,.35); --ink:#FFFDF7; --ink-glow:rgba(45,20,85,.7); }
     .dp-status.closed{ filter:grayscale(.85); opacity:.6; box-shadow:none; }
+    a.dp-status{ text-decoration:none; }
+    a.dp-status[href]{ cursor:pointer; }
+    a.dp-status[href]:focus-visible{ outline:2px solid var(--green-deep); outline-offset:4px; }
     .dp-next{ font-size:14px; color:var(--green-soft); margin:8px 0 0; min-height:22px; }
     .dp-next:empty{ display:none; }
-    .dp-order{ display:inline-block; margin-top:14px; padding:10px 20px; border-radius:6px; background:var(--green-deep); color:var(--cream);
-      font-weight:700; text-decoration:none; }
-    .dp-order[hidden]{ display:none; }
     .dp-foot{ text-align:center; font-size:13px; color:var(--green-soft); margin:26px 0 0; }
     .dp-foot a{ color:var(--green-deep); }
     @media (max-width:700px){ .dp-grid{ grid-template-columns:minmax(0,1fr); } }
@@ -172,16 +172,13 @@
       c.setAttribute('aria-label', o.name);
       c.innerHTML = '<img class="dp-star" src="' + GM.ROOT + 'img/' + o.star + '" alt="">'
         + '<h2 class="dp-name"></h2><p class="dp-addr"></p>'
-        + '<span class="dp-status closed"><span>Checking…</span></span>'
+        + '<a class="dp-status closed"><span>Checking…</span></a>'
         + '<p class="dp-next"></p>'
-        + '<a class="dp-order" hidden>Order now</a>'
         + '<section class="schedule loading"><div class="sched-head"><h3 class="sched-title">Opening dates</h3></div>'
         + '<hr class="sched-rule"><p class="sched-note"></p>'
         + '<div class="co-groups" style="display:flex;flex-direction:column;align-items:center;gap:12px"></div></section>';
       c.querySelector('.dp-name').textContent = o.name;
       c.querySelector('.dp-addr').textContent = o.address;
-      var order = c.querySelector('.dp-order');
-      order.href = GM.href('../' + o.path);
       grid.appendChild(c);
       cards[id] = c;
       var sec = c.querySelector('.schedule');
@@ -202,7 +199,9 @@
         badge.classList.toggle('closed', !open);
         badge.querySelector('span').textContent = open ? 'Open now' : (o.comingSoon ? 'Coming soon' : 'Closed');
         c.querySelector('.dp-next').textContent = open ? '' : (o.comingSoon ? GM.soonLabel(o, true) : GM.nextOpenLabel(s.dates));
-        c.querySelector('.dp-order').hidden = !open;
+        // Open: the patch is the way in to that outlet's menu. Closed: just a label.
+        if(open){ badge.href = GM.href('../' + o.path); badge.setAttribute('aria-label', 'Open now: order from ' + o.name); }
+        else { badge.removeAttribute('href'); badge.removeAttribute('aria-label'); }
         var key = JSON.stringify(s.dates || []);   // redraw only when the dates change,
         if(key !== lastDates[id]){ lastDates[id] = key; scheds[id].render(s.dates); }   // so an open calendar menu stays put
       });
