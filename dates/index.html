@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gens Matcha · Opening dates</title>
+  <meta name="description" content="When Gens Matcha Punggol and Holland are open.">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../img/star.png" />
+  <style>
+    @font-face{ font-family:'Brandon Grotesque'; src:url("../fonts/Gen's Matcha Regular.woff2") format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+    @font-face{ font-family:'Brandon Grotesque'; src:url("../fonts/Gen's Matcha Bold.woff2") format('woff2'); font-weight:700; font-style:normal; font-display:swap; }
+    :root{
+      --cream:#FFFDF7; --card:#FFFFFF; --brown:#4A3324;
+      --green-deep:#357A52; --green-soft:#8FA894;
+      --line:#E7ECE3; --tint:#F1F7F1;
+      --star:#F6E17E; --radius:10px;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{
+      margin:0; background:var(--cream); color:var(--green-deep);
+      font:16px/1.55 'Brandon Grotesque', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    }
+    .dp{ max-width:980px; margin:0 auto; padding:28px 18px 56px; }
+    .dp-logo{ display:block; width:100%; max-width:220px; height:auto; margin:0 auto 6px; }
+    .dp-title{ text-align:center; font-weight:700; text-transform:uppercase; letter-spacing:.12em; font-size:15px; margin:0 0 26px; }
+    .dp-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; align-items:start; }
+    .dp-card{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:24px 20px 26px; text-align:center; }
+    .dp-star{ width:64px; height:auto; display:block; margin:0 auto 8px; }
+    .dp-name{ font-size:26px; font-weight:700; margin:0; color:var(--green-deep); }
+    .dp-addr{ font-size:14px; color:var(--green-soft); margin:2px 0 14px; }
+    .dp-status{ display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:14px; letter-spacing:.06em; text-transform:uppercase;
+      padding:6px 14px; border-radius:999px; border:1px solid var(--line); color:var(--green-soft); background:var(--cream); }
+    .dp-status i{ width:9px; height:9px; border-radius:50%; background:#C9C3B8; display:inline-block; }
+    .dp-status.open{ color:#fff; background:var(--green-deep); border-color:var(--green-deep); }
+    .dp-status.open i{ background:#BFF0C9; box-shadow:0 0 0 3px rgba(191,240,201,.35); }
+    .dp-next{ font-size:14px; color:var(--green-soft); margin:8px 0 0; min-height:22px; }
+    .dp-next:empty{ display:none; }
+    .dp-order{ display:inline-block; margin-top:14px; padding:10px 20px; border-radius:6px; background:var(--green-deep); color:var(--cream);
+      font-weight:700; text-decoration:none; }
+    .dp-order[hidden]{ display:none; }
+    .dp-foot{ text-align:center; font-size:13px; color:var(--green-soft); margin:26px 0 0; }
+    .dp-foot a{ color:var(--green-deep); }
+    @media (max-width:700px){ .dp-grid{ grid-template-columns:minmax(0,1fr); } }
+
+    /* ---- the dates list: the same look as the picker's closed screen ---- */
+
+    /* schedule */
+    .dp-card .schedule{ position:relative; margin:44px auto 0; text-align:center; }
+    .dp-card .sched-head{ display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:12px; margin:0 0 4px; }
+    .dp-card .sched-title{ font-weight:700; text-transform:uppercase; letter-spacing:.12em; font-size:15px; color:var(--green-deep); margin:0; }
+    .dp-card .sched-rule{ height:1px; background:var(--line); margin:0 0 10px; border:0; }
+    .dp-card .sched-note{ font-size:14px; color:var(--green-soft); margin:0 0 22px; }
+    .dp-card #coGroups{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+    .dp-card .dates{ position:relative; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px; animation:schedFade .45s ease both; }   /* one week per row */
+
+    /* loading state */
+    .dp-card .schedule.loading .sched-note{ display:none; }
+    .dp-card .schedule:not(.loading) .sched-note{ animation:schedFade .4s ease both; }
+    .dp-card .sched-loading{ display:flex; align-items:center; justify-content:center; gap:9px;
+      color:var(--green-soft); font-size:14px; padding:20px 0 4px; animation:schedFade .4s ease both; }
+    .dp-card .sched-loading .dots{ display:inline-flex; gap:5px; }
+    .dp-card .sched-loading .dots i{ width:10px; height:10px; display:inline-block;
+      clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      animation:schedStar 1s infinite ease-in-out both; }
+    .dp-card .sched-loading .dots i:nth-child(1){ background:#E58AB0; }
+    .dp-card .sched-loading .dots i:nth-child(2){ background:#6FA96B; animation-delay:.15s; }
+    .dp-card .sched-loading .dots i:nth-child(3){ background:#6FA5C9; animation-delay:.30s; }
+    @keyframes schedStar{ 0%,80%,100%{ opacity:.3; transform:translateY(0) rotate(0deg); } 40%{ opacity:1; transform:translateY(-5px) rotate(12deg); } }
+    @keyframes schedFade{ from{ opacity:0; transform:translateY(7px); } to{ opacity:1; transform:translateY(0); } }
+    @media (prefers-reduced-motion: reduce){
+      .dp-card .dates, .dp-card .sched-loading{ animation:none; }
+      .dp-card .sched-loading .dots i{ animation-duration:1.6s; }
+    }
+
+    .dp-card .date{ display:inline-flex; align-items:center; gap:8px; appearance:none; cursor:pointer;
+      background:none; color:var(--green-deep); border:0; border-bottom:2px solid transparent; border-radius:0;
+      padding:6px 4px; font-family:inherit; font-size:15px; font-weight:700; transition:border-color .15s ease, color .15s ease; }
+    @media (hover:hover) and (pointer:fine){ .dp-card .date:hover{ border-bottom-color:var(--green-soft); } }
+    .dp-card .date:focus{ outline:none; }
+    .dp-card .date:focus-visible{ outline:2px solid var(--green-deep); outline-offset:3px; border-radius:4px; }
+    .dp-card .date .cal-ico{ width:18px; height:18px; object-fit:contain; flex:none; }
+    .dp-card .date[aria-expanded="true"]{ border-bottom-color:var(--green-deep); }
+    .dp-card .date.next{ border-bottom-color:var(--green-deep); }
+    .dp-card .date.past{ color:var(--green-soft); opacity:.5; cursor:default; text-decoration:line-through; }
+    .dp-card .date.past .cal-ico{ opacity:.6; }
+
+    .dp-card .cal-menu{ position:absolute; top:calc(100% + 6px); left:0; z-index:20; min-width:200px;
+      background:var(--cream); border:1px solid var(--line); border-radius:var(--radius);
+      box-shadow:0 6px 18px rgba(74,51,36,.10); padding:6px; display:none; text-align:left; }
+    .dp-card .cal-menu.open{ display:block; }
+    .dp-card .cal-menu-title{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--green-soft); padding:6px 8px 4px; }
+    .dp-card .cal-opt{ display:flex; align-items:center; gap:9px; width:100%; background:none; border:0; border-radius:2px;
+      padding:9px 8px; font-family:inherit; font-size:14px; font-weight:400; color:var(--green-deep); text-align:left; cursor:pointer; text-decoration:none; }
+    @media (hover:hover) and (pointer:fine){ .dp-card .cal-opt:hover{ background:#F0F4EC; } }
+    .dp-card .cal-opt svg{ width:15px; height:15px; color:var(--green-soft); flex:none; }
+
+    /* tele */
+    .dp-card .tele-wrap{ margin:40px 0 0; }
+    .dp-card .tele-lead{ font-size:15px; color:var(--green-deep); margin:0 0 4px; }
+    .dp-card .tele-psst{ font-size:13px; font-style:italic; color:var(--green-soft); margin:0 0 16px; }
+    .dp-card .co-tele{ display:inline-flex; align-items:center; gap:10px; border:1px solid var(--green-deep);
+      border-radius:3px; padding:14px 28px; background:var(--green-deep); color:var(--cream);
+      font-family:inherit; font-weight:700; font-size:17px; cursor:pointer; text-decoration:none; transition:background .15s ease; }
+    .dp-card .co-tele:hover{ background:#2c6644; border-color:#2c6644; }
+    .dp-card .co-confetti{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+
+    /* star confetti (shared) */
+    .bg-confetti{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+    .bg-confetti svg, .dp-card .co-confetti svg{ position:absolute; opacity:.5; }
+
+    @media (max-width:600px){
+      .dp-card{ padding:40px 20px 88px; }
+      .dp-card .co-icon{ width:170px; margin-bottom:24px; }
+      .dp-card .co-message{ font-size:17px; }
+      .dp-card .co-logo{ width:88px; bottom:14px; left:20px; }
+      .dp-card .schedule{ margin-top:34px; }
+      .dp-card .sched-note{ margin-bottom:28px; }
+      .dp-card #coGroups{ gap:20px; }
+      .dp-card .dates{ gap:10px 16px; }
+      .dp-card .date{ padding:8px 6px; font-size:16px; }
+      .dp-card .tele-wrap{ margin-top:44px; }
+      .bg-confetti svg, .dp-card .co-confetti svg{ opacity:.42; }
+    }
+
+    .dp-card .schedule{ margin-top:26px; }
+  </style>
+</head>
+<body>
+  <main class="dp">
+    <img class="dp-logo" src="../img/Logo-Open.png" alt="Gens Matcha">
+    <h1 class="dp-title">Opening dates</h1>
+    <div class="dp-grid" id="dpGrid"></div>
+    <p class="dp-foot">Open and closed update live from the shop. <a href="../">Order here</a></p>
+  </main>
+
+  <script src="../outlets.js"></script>
+  <script>
+  /* Opening dates for both outlets, side by side (stacked on phones).
+     Reads the same sheet as the picker: the Open tickbox (Outlets tab) and
+     the dates (Schedule-Punggol / Schedule-Holland). Checks again every
+     minute, so the Open / Closed badge follows the tickbox. */
+  (function(){
+    var grid = document.getElementById('dpGrid'), cards = {}, scheds = {}, lastDates = {};
+
+    GM.ORDER.forEach(function(id){
+      var o = GM.OUTLETS[id];
+      var c = document.createElement('section');
+      c.className = 'dp-card';
+      c.setAttribute('aria-label', o.name);
+      c.innerHTML = '<img class="dp-star" src="' + GM.ROOT + 'img/' + o.star + '" alt="">'
+        + '<h2 class="dp-name"></h2><p class="dp-addr"></p>'
+        + '<span class="dp-status"><i></i><span>Checking…</span></span>'
+        + '<p class="dp-next"></p>'
+        + '<a class="dp-order" hidden>Order now</a>'
+        + '<section class="schedule loading"><div class="sched-head"><h3 class="sched-title">Opening dates</h3></div>'
+        + '<hr class="sched-rule"><p class="sched-note"></p>'
+        + '<div class="co-groups" style="display:flex;flex-direction:column;align-items:center;gap:12px"></div></section>';
+      c.querySelector('.dp-name').textContent = o.name;
+      c.querySelector('.dp-addr').textContent = o.address;
+      var order = c.querySelector('.dp-order');
+      order.href = GM.href('../' + o.path);
+      grid.appendChild(c);
+      cards[id] = c;
+      var sec = c.querySelector('.schedule');
+      scheds[id] = GM.makeSchedule(o, {
+        groupsEl: sec.querySelector('.co-groups'),
+        titleEl: sec.querySelector('.sched-title'),
+        noteEl: sec.querySelector('.sched-note'),
+        sectionEl: sec,
+        named: false
+      });
+    });
+
+    function show(st){
+      GM.ORDER.forEach(function(id){
+        var c = cards[id], s = st.outlets[id], o = GM.OUTLETS[id];
+        var badge = c.querySelector('.dp-status');
+        var open = !!s.open;
+        badge.classList.toggle('open', open);
+        badge.querySelector('span').textContent = open ? 'Open now' : (o.comingSoon ? 'Coming soon' : 'Closed');
+        c.querySelector('.dp-next').textContent = open ? '' : (o.comingSoon ? GM.soonLabel(o, true) : GM.nextOpenLabel(s.dates));
+        c.querySelector('.dp-order').hidden = !open;
+        var key = JSON.stringify(s.dates || []);   // redraw only when the dates change,
+        if(key !== lastDates[id]){ lastDates[id] = key; scheds[id].render(s.dates); }   // so an open calendar menu stays put
+      });
+    }
+
+    function load(){
+      fetch(GM.SCRIPT_URL + '?t=' + Date.now(), { cache:'no-store' })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if(j && j.ok !== false) show(GM.normalizeStatus(j)); else throw 0; })
+        .catch(function(){
+          GM.ORDER.forEach(function(id){
+            var b = cards[id].querySelector('.dp-status span');
+            if(b.textContent === 'Checking…') b.textContent = 'Can’t check right now';
+          });
+        });
+    }
+    load();
+    setInterval(load, 60000);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) load(); });
+  })();
+  </script>
+</body>
+</html>
