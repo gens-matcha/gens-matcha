@@ -1,7 +1,8 @@
 /* ============================================================
    Shared by the outlet picker (index.html) and the
    outlet sites (punggol/, holland/). Holland is comingSoon until its
-   grand opening starts: shown greyed out in the picker, never open.
+   grand opening starts (greyed out in the picker, never open), unless
+   grandOpening.openEarly is true.
 
    - OUTLETS: everything that differs between the two outlets
      apart from the menu (the menu lives in each outlet page).
@@ -55,6 +56,10 @@
       // grand opening instead. From 2:30pm on Thursday it's a normal outlet:
       // open or closed as the sheet says, like Punggol.
       grandOpening: {
+        // openEarly: true lifts the lock now: Holland can be entered and
+        // follows the Open tickbox like Punggol, before 2:30pm as well.
+        // Set it back to false to grey Holland out again until the start.
+        openEarly: true,
         start: Date.parse('2026-12-03T14:30:00+08:00'),
         end:   Date.parse('2026-12-03T20:30:00+08:00'),
         title: 'Grand opening!',
@@ -63,10 +68,11 @@
       }
     }
   };
-  // An outlet is "coming soon" until its grand opening starts.
+  // An outlet is "coming soon" until its grand opening starts, unless it's
+  // been let open early.
   Object.keys(GM.OUTLETS).forEach(function(id){
     var o = GM.OUTLETS[id];
-    if(o.grandOpening) o.comingSoon = Date.now() < o.grandOpening.start;
+    if(o.grandOpening) o.comingSoon = !o.grandOpening.openEarly && Date.now() < o.grandOpening.start;
   });
   // What a coming-soon outlet's label says.
   GM.soonLabel = function(o, long){
