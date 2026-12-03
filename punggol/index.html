@@ -1032,6 +1032,7 @@
   // marked noFree (the Lemon Meringue). Same list as NO_FREE in code.gs.
   function freeEligible(x){ const p = productById(x.productId); return !!p && !p.bundle && !p.noFree; }
   function cartHasLoose(){ return cart.some(freeEligible); }
+  function isBundleLine(x){ const p = productById(x.productId); return !!p && !!p.bundle; }
 
   const CART_KEY = 'gm_cart_' + OUTLET_ID + '_v1';
   const loadCart = () => JSON.parse(localStorage.getItem(CART_KEY) || '[]');
@@ -1154,10 +1155,13 @@
     // A bundle is already at its deal price in the subtotal; no separate line.
     const free = freeLine();
     const freeOff = free ? free.price : 0;
-    // A code takes its % off what's left after the free cup. Same sum as code.gs.
-    const codeOff = appliedCode ? Math.round((sub - freeOff) * appliedCode.percent) / 100 : 0;
+    // A code takes its % off the drinks, not the bundle (already a deal),
+    // after the free cup. Same sum as code.gs.
+    const codeBase = cart.reduce((s,x)=> s + (isBundleLine(x) ? 0 : x.unitPrice * x.qty), 0) - freeOff;
+    const codeOff = appliedCode ? Math.round(Math.max(0, codeBase) * appliedCode.percent) / 100 : 0;
     const discount = Math.round((freeOff + codeOff) * 100) / 100;
-    return { sub, total: Math.round((sub - discount) * 100) / 100, discount, codeOff, totalCups, free };
+    const hasBundle = cart.some(isBundleLine);
+    return { sub, total: Math.round((sub - discount) * 100) / 100, discount, codeOff, hasBundle, totalCups, free };
   }
 
   /* Swipe between a drink's photos. Mobile first: the gesture only takes over
@@ -1604,7 +1608,8 @@
     }
     if(appliedCode){
       $codeRow.style.display = 'flex';
-      $codeLabel.textContent = 'Code ' + appliedCode.code + ' · ' + appliedCode.percent + '% off';
+      $codeLabel.textContent = 'Code ' + appliedCode.code + ' · ' + appliedCode.percent + '% off'
+        + (t.hasBundle ? ' (not on bundle)' : '');
       $codeAmount.textContent = '-' + money(t.codeOff);
     } else {
       $codeRow.style.display = 'none';
