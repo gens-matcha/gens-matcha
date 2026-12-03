@@ -1000,7 +1000,7 @@
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
       milk: false, category: 'bundle' },
     // Holland's version swaps the Raspberry tonic for Yuzu. Same name, same price.
-    { id: 'ppg-bundle-holland', outlets: ['holland'], title: 'Power Puff Girls!', img: '../../img/bundle.webp', basePrice: 0, dealPrice: 14.5,
+    { id: 'ppg-bundle-holland', outlets: ['holland'], title: 'Power Puff Girls!', img: '../../img/bundle-holland.webp', basePrice: 0, dealPrice: 14.5,
       desc: 'Unsure what to get? Try a bit of everything: our classic Gen\'s Matcha, a cozy Hojicha Latte and a zesty Yuzu Matcha Tonic.',
       bundle: ['matcha-yuzu', 'gens-matcha', 'hojicha-latte'],
       milkFor: [{ id: 'gens-matcha', label: "Gen's Matcha" }, { id: 'hojicha-latte', label: 'Hojicha Latte' }],
@@ -1014,9 +1014,10 @@
     { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.webp',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
     { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.webp',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
     // Winter Special at Holland. Seasonal, so not eligible for the free cup.
-    // Pictures are stand-ins (the plain latte photos) until kinako ones are shot.
+    // Kinako Matcha's picture is a stand-in (the plain latte photo) until one is shot.
+    // Kinako Hojicha's first picture is still the plain hojicha stand-in; its second is real.
     { id: 'kinako-matcha',  outlets: ['holland'], title: 'Kinako Matcha',  noFree: true, img: '../../img/matcha-latte.webp',  basePrice: 6.5, desc: 'Matcha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' },
-    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.webp', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
+    { id: 'kinako-hojicha', outlets: ['holland'], title: 'Kinako Hojicha', noFree: true, img: '../../img/hojicha-latte.webp', img2: '../../img/kinako-hojicha-2.webp', basePrice: 6.5, desc: 'Hojicha latte base with a nutty kinako cold foam on top.', milk: true, category: 'special' }
   ];
   const products = ALL_PRODUCTS
     .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
