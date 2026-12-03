@@ -26,17 +26,35 @@
     }
     .dp{ max-width:980px; margin:0 auto; padding:28px 18px 56px; }
     .dp-logo{ display:block; width:100%; max-width:220px; height:auto; margin:0 auto 6px; }
+    .dp-home{ display:block; width:max-content; max-width:100%; margin:0 auto; }
+    .dp-home:focus-visible{ outline:2px solid var(--green-deep); outline-offset:4px; border-radius:6px; }
     .dp-title{ text-align:center; font-weight:700; text-transform:uppercase; letter-spacing:.12em; font-size:15px; margin:0 0 26px; }
     .dp-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; align-items:start; }
     .dp-card{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:24px 20px 26px; text-align:center; }
     .dp-star{ width:64px; height:auto; display:block; margin:0 auto 8px; }
     .dp-name{ font-size:26px; font-weight:700; margin:0; color:var(--green-deep); }
     .dp-addr{ font-size:14px; color:var(--green-soft); margin:2px 0 14px; }
-    .dp-status{ display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:14px; letter-spacing:.06em; text-transform:uppercase;
-      padding:6px 14px; border-radius:999px; border:1px solid var(--line); color:var(--green-soft); background:var(--cream); }
-    .dp-status i{ width:9px; height:9px; border-radius:50%; background:#C9C3B8; display:inline-block; }
-    .dp-status.open{ color:#fff; background:var(--green-deep); border-color:var(--green-deep); }
-    .dp-status.open i{ background:#BFF0C9; box-shadow:0 0 0 3px rgba(191,240,201,.35); }
+    /* The Open / Closed badge: a patch of the outlet's plaid from the picker,
+       words sewn on, a stitched line inside. Closed = faded and grey, the way
+       the picker shows a closed outlet. */
+    .dp-status{ position:relative; display:table; margin:0 auto; padding:11px 26px; border-radius:2px;
+      font-weight:800; font-size:15px; letter-spacing:.1em; text-transform:uppercase;
+      color:var(--ink); text-shadow:0 1px 0 var(--ink-glow), 0 0 3px var(--ink-glow);
+      box-shadow:0 3px 6px rgba(40,30,20,.2);
+      --cloth:#F8DC72; --s1:rgba(255,255,255,.75); --s2:rgba(236,140,165,.6); --s3:rgba(214,160,40,.32);
+      --ink:#6B4A1E; --ink-glow:rgba(255,250,225,.8);
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, transparent 0 14px, var(--s1) 14px 16px, transparent 16px 26px,
+          var(--s2) 26px 27px, transparent 27px 38px, var(--s3) 38px 50px, transparent 50px 62px),
+        repeating-linear-gradient(0deg, transparent 0 14px, var(--s1) 14px 16px, transparent 16px 26px,
+          var(--s2) 26px 27px, transparent 27px 38px, var(--s3) 38px 50px, transparent 50px 62px),
+        var(--cloth);
+      transition:filter .3s ease, opacity .3s ease; }
+    .dp-status::after{ content:''; position:absolute; inset:5px; border:1.5px dashed var(--ink); border-radius:1px; opacity:.85; pointer-events:none; }
+    .dp-card[data-id="holland"] .dp-status{ --cloth:#9479CF; --s1:rgba(255,255,255,.6); --s2:rgba(160,225,205,.75);
+      --s3:rgba(70,40,130,.35); --ink:#FFFDF7; --ink-glow:rgba(45,20,85,.7); }
+    .dp-status.closed{ filter:grayscale(.85); opacity:.6; box-shadow:none; }
     .dp-next{ font-size:14px; color:var(--green-soft); margin:8px 0 0; min-height:22px; }
     .dp-next:empty{ display:none; }
     .dp-order{ display:inline-block; margin-top:14px; padding:10px 20px; border-radius:6px; background:var(--green-deep); color:var(--cream);
@@ -131,7 +149,7 @@
 </head>
 <body>
   <main class="dp">
-    <img class="dp-logo" src="../img/Logo-Open.png" alt="Gens Matcha">
+    <a class="dp-home" href="../" aria-label="Gens Matcha home"><img class="dp-logo" src="../img/Logo-Open.png" alt="Gens Matcha"></a>
     <h1 class="dp-title">Opening dates</h1>
     <div class="dp-grid" id="dpGrid"></div>
     <p class="dp-foot">Open and closed update live from the shop. <a href="../">Order here</a></p>
@@ -150,10 +168,11 @@
       var o = GM.OUTLETS[id];
       var c = document.createElement('section');
       c.className = 'dp-card';
+      c.dataset.id = id;
       c.setAttribute('aria-label', o.name);
       c.innerHTML = '<img class="dp-star" src="' + GM.ROOT + 'img/' + o.star + '" alt="">'
         + '<h2 class="dp-name"></h2><p class="dp-addr"></p>'
-        + '<span class="dp-status"><i></i><span>Checking…</span></span>'
+        + '<span class="dp-status closed"><span>Checking…</span></span>'
         + '<p class="dp-next"></p>'
         + '<a class="dp-order" hidden>Order now</a>'
         + '<section class="schedule loading"><div class="sched-head"><h3 class="sched-title">Opening dates</h3></div>'
@@ -180,7 +199,7 @@
         var c = cards[id], s = st.outlets[id], o = GM.OUTLETS[id];
         var badge = c.querySelector('.dp-status');
         var open = !!s.open;
-        badge.classList.toggle('open', open);
+        badge.classList.toggle('closed', !open);
         badge.querySelector('span').textContent = open ? 'Open now' : (o.comingSoon ? 'Coming soon' : 'Closed');
         c.querySelector('.dp-next').textContent = open ? '' : (o.comingSoon ? GM.soonLabel(o, true) : GM.nextOpenLabel(s.dates));
         c.querySelector('.dp-order').hidden = !open;
