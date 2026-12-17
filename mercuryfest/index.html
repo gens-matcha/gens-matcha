@@ -11,7 +11,7 @@
 
        Built from punggol/index.html with: Natura's blue, no loyalty card, no
        pickup time (an order number shows on the counter board at
-       mercuryfest/counter/ and on mercuryfest/order/), its own closed screen.
+       mercuryfest/counter/, and live on the confirmation box), its own closed screen.
 
        No Google Sheet: orders, the menu, prices, sold-out and open/closed all
        live on the event's own server on Railway (repo IvanISK/gens-matcha-mercuryfest).
@@ -694,9 +694,35 @@
       cursor:pointer; transition:background .15s ease; }
     #successOverlay .so-done:hover{ background:#0F4E60; border-color:#0F4E60; }
     #successOverlay .so-done:focus{ outline:none; }
-    #successOverlay a.so-track{ text-align:center; text-decoration:none; box-sizing:border-box; }
-    #successOverlay .so-done-2{ margin-top:10px; background:transparent; color:var(--green-deep); }
-    #successOverlay .so-done-2:hover{ background:var(--tint); }
+
+    /* ---- Live order state, inside this same box ----
+       Preparing: the three stars hop in turn, like a loader.
+       Ready: they stop loading and cheer; the pill turns green. */
+    #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat{
+      width:34px; height:34px; opacity:.35; animation:soLoad 1.2s ease-in-out infinite; }
+    #successOverlay.st-prep .so-sat.a{ animation-delay:0s; }
+    #successOverlay.st-prep .so-hero{ animation-delay:.2s; }
+    #successOverlay.st-prep .so-sat.b{ animation-delay:.4s; animation-duration:1.2s; }
+    @keyframes soLoad{
+      0%,70%,100%{ opacity:.35; transform:translateY(0) rotate(0deg) scale(.9); }
+      30%        { opacity:1;   transform:translateY(-10px) rotate(14deg) scale(1.08); }
+    }
+    #successOverlay.st-ready .so-stars{ animation:soPop .6s ease both; }
+    @keyframes soPop{ 0%{ transform:scale(.7); } 60%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
+
+    #successOverlay .so-state{ display:inline-flex; align-items:center; gap:8px; margin:0 0 20px;
+      padding:9px 18px; border-radius:30px; font-size:17px; font-weight:700;
+      background:var(--tint); color:var(--green-deep); transition:background .35s ease, color .35s ease; }
+    #successOverlay .so-state .dot{ width:9px; height:9px; border-radius:50%; background:currentColor; animation:soBlink 1.2s ease-in-out infinite; }
+    @keyframes soBlink{ 50%{ opacity:.25; } }
+    #successOverlay.st-ready .so-state{ background:#2E8B57; color:#fff; font-size:19px; }
+    #successOverlay.st-ready .so-state .dot{ display:none; }
+    #successOverlay.st-ready .so-time{ color:#2E8B57; }
+    #successOverlay.st-done .so-state{ background:var(--tint); color:var(--green-soft); }
+    #successOverlay.st-done .so-state .dot{ display:none; }
+    @media (prefers-reduced-motion:reduce){
+      #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat, #successOverlay .so-state .dot{ animation:none; opacity:1; }
+    }
     #successOverlay .so-done:focus-visible{ outline:2px solid var(--brown); outline-offset:2px; }
 
     @media (max-width:600px){
@@ -814,14 +840,17 @@
         <img class="so-sat b" src="../../img/star-loading-3.png" alt="">
       </div>
 
-      <p class="so-head" id="soHead">Your order is on its way</p>
+      <p class="so-head" id="soHead">Thanks! We're making your order</p>
 
       <hr class="so-rule">
 
       <p class="so-label">Your order number</p>
       <p class="so-time" id="soTime">&mdash;</p>
 
-      <p class="so-label">Watch for it on the screen at</p>
+      <!-- Live: Preparing -> Ready, right here (no new page) -->
+      <p class="so-state" id="soState" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="soStateText">Preparing</span></p>
+
+      <p class="so-label" id="soPlaceLabel">Collect it at</p>
       <p class="so-place">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
         <span id="soPlace">&mdash;</span>
@@ -841,8 +870,7 @@
         <p class="so-note-body">Look up <b id="soStarName">&mdash;</b> to find yours in the sky.</p>
       </div>
 
-      <a class="so-done so-track" id="soTrack" href="order/">Track my order</a>
-      <button type="button" class="so-done so-done-2" id="soDone">Done</button>
+      <button type="button" class="so-done" id="soDone">Done</button>
     </div>
   </div>
 
@@ -2056,6 +2084,7 @@
       const f = proofInput.files[0];
       if(!f){ alert('Please select a screenshot.'); return; }
       submitBtn.disabled = true; submitStatus.textContent = 'Uploading…'; submitStatus.className = 'small muted';
+      unlockSound();   // this tap is what lets the Ready chime play later
 
       // Calculate pickup time (current time + 10 minutes)
       const now = new Date();
@@ -2130,11 +2159,81 @@
       list.unshift({ n: String(number), k: token || '', at: Date.now() });
       localStorage.setItem(MF_ORDERS_KEY, JSON.stringify(list.slice(0, 10)));
     } catch(e){}
-    const link = document.getElementById('soTrack');
-    if(link) link.href = 'order/?n=' + encodeURIComponent(number) + (token ? '&k=' + encodeURIComponent(token) : '');
+    watchOrder(String(number), token || '');
   }
 
-  function showSuccess(orderId, pickupTimeStr, stampLine, number){
+  /* ---- Live order state on the confirmation ----
+     Staff tap Ready on their screen -> this box turns to Ready and plays the
+     same chime as the counter board (/img/ready.mp3). The chime is unlocked
+     by the Submit tap, because phones only allow sound after a tap. */
+  const readySound = new Audio('/img/ready.mp3');
+  readySound.preload = 'auto';
+  function unlockSound(){
+    try {
+      readySound.muted = true;
+      const p = readySound.play();
+      const done = () => { try { readySound.pause(); readySound.currentTime = 0; } catch(e){} readySound.muted = false; };
+      if(p && p.then) p.then(done, done); else done();
+    } catch(e){}
+  }
+  function playReady(){
+    try { readySound.muted = false; readySound.currentTime = 0; readySound.play().catch(()=>{}); } catch(e){}
+    try { if(navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch(e){}
+  }
+  document.addEventListener('pointerdown', function first(){ unlockSound(); document.removeEventListener('pointerdown', first); });
+
+  let watching = null;   // { n, k, state }
+  const STATE_UI = {
+    preparing: { head: "Thanks! We're making your order", pill: 'Preparing', place: 'Collect it at' },
+    ready:     { head: 'Your order is ready! 🎉',          pill: 'Ready ✓',   place: 'Come and collect it at' },
+    collected: { head: 'Enjoy your drink!',                 pill: 'Collected', place: 'See you at' },
+    cancelled: { head: 'This order was cancelled',          pill: 'Cancelled', place: 'Please come and see us at' }
+  };
+  function setOrderState(st){
+    if(!watching || !STATE_UI[st]) return;
+    const before = watching.state;
+    watching.state = st;
+    const ui = STATE_UI[st];
+    successOverlay.classList.toggle('st-prep', st === 'preparing');
+    successOverlay.classList.toggle('st-ready', st === 'ready');
+    successOverlay.classList.toggle('st-done', st === 'collected' || st === 'cancelled');
+    document.getElementById('soHead').textContent = ui.head;
+    document.getElementById('soStateText').textContent = ui.pill;
+    document.getElementById('soPlaceLabel').textContent = ui.place;
+    if(st === 'ready' && before !== 'ready'){
+      playReady();
+      // Closed the box with Done? Bring it back for the good news.
+      if(successOverlay.getAttribute('aria-hidden') === 'true') showSuccess(watching.n, '', '', watching.n, true);
+    }
+    if(st === 'collected' || st === 'cancelled') stopWatching();
+  }
+  async function checkOrder(){
+    if(!watching) return;
+    try {
+      const r = await fetch(API + '/api/orders/' + watching.n + '?t=' + Date.now(), { cache:'no-store' });
+      const d = await r.json();
+      if(d && d.ok) setOrderState(d.status);
+    } catch(e){}
+  }
+  let watchTimer = null;
+  function watchOrder(n, k){
+    watching = { n, k, state: null };
+    setOrderState('preparing');
+    clearInterval(watchTimer);
+    // The live link (below) normally tells us first; this is the safety net.
+    watchTimer = setInterval(checkOrder, 8000);
+  }
+  function stopWatching(){ clearInterval(watchTimer); watchTimer = null; }
+  // Called by the live link with every change to the counter board.
+  window.mfOnBoard = function(b){
+    if(!watching || !watchTimer) return;
+    const n = watching.n;
+    if((b.ready || []).indexOf(n) !== -1) setOrderState('ready');
+    else if((b.preparing || []).indexOf(n) !== -1) setOrderState('preparing');
+    else checkOrder();   // gone from the board: collected or cancelled
+  };
+
+  function showSuccess(orderId, pickupTimeStr, stampLine, number, reopen){
     if(!successOverlay) return;
     // The sheet's order number is the one on the counter board.
     if(number != null && number !== ''){ orderId = String(number); }
@@ -2415,12 +2514,29 @@
         }
       }
 
+      // Came back to the page with an order still on the go (closed the tab,
+      // phone slept): show it again, live, instead of losing track of it.
+      (async function(){
+        const last = myOrders()[0];
+        if(!last || Date.now() - last.at > 12 * 3600000) return;
+        try {
+          const r = await fetch(API + '/api/orders/' + last.n + '?t=' + Date.now(), { cache:'no-store' });
+          const d = await r.json();
+          if(d && d.ok && (d.status === 'preparing' || d.status === 'ready')){
+            watchOrder(last.n, last.k);
+            showSuccess(last.n, '', '', last.n, true);
+            setOrderState(d.status);
+          }
+        } catch(e){}
+      })();
+
       // Live from here on: closing, sold-outs and menu changes show without a
       // reload. If the link drops, the browser reconnects by itself.
       if (window.EventSource && status) {
         var sigOf = function(d){ return JSON.stringify((d.menu || []).map(function(m){ return [m.id, m.title, m.price, m.img, m.img2, m.desc, m.category, m.milk]; })); };
         var bootSig = sigOf(status);
         var es = new EventSource(API + '/api/stream');
+        es.addEventListener('board', function(e){ try { window.mfOnBoard(JSON.parse(e.data)); } catch(err){} });
         es.addEventListener('status', function(e){
           var d; try { d = JSON.parse(e.data); } catch(err){ return; }
           var me3 = GM.normalizeStatus(d).outlets[OUTLET_ID];
