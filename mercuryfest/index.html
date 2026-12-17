@@ -377,13 +377,19 @@
       background:var(--green-deep); color:var(--cream); font:inherit; font-weight:700; font-size:16px; white-space:nowrap; }
     #myOrderChip[hidden]{ display:none; }
     #myOrderChip.is-ready{ background:#2E8B57; border-color:#2E8B57; }
+    /* While paying, room below the payment box so it can scroll to the top. */
+    body.is-paying .wrap{ padding-bottom:70vh; }
+    #qrWrap{ scroll-margin-top:12px; }
     .need-name{ font-size:13px; color:#B4441C; margin:0 0 6px; }
     .need-name[hidden]{ display:none; }
     /* Payment: two quiet, centred steps in the page's own type */
-    .pay-step{ text-align:center; padding:4px 0 20px; }
-    .pay-step + .pay-step{ border-top:1px solid var(--line); padding-top:20px; padding-bottom:0; }
-    .pay-kicker{ margin:0 0 4px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--green-soft); }
-    .pay-title{ margin:0 0 6px; font-size:18px; font-weight:700; color:var(--green-deep); }
+    .pay-step{ text-align:center; padding:6px 0 24px; }
+    .pay-step + .pay-step{ border-top:2px solid var(--green-deep); padding-top:26px; padding-bottom:4px; }
+    .pay-kicker{ display:inline-block; margin:0 0 12px; padding:6px 14px; border-radius:3px;
+      background:var(--green-deep); color:var(--cream);
+      font-size:14px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+    .pay-title{ margin:0 0 8px; font-size:23px; line-height:1.25; font-weight:700; color:var(--brown); }
+    .pay-title #payAmount{ color:var(--green-deep); }
     .pay-note{ margin:0 0 14px; font-size:14px; color:var(--green-soft); }
     .pay-note:empty{ display:none; }
     .pay-step img{ display:block; width:100%; max-width:220px; margin:12px auto 10px; border:1px solid var(--line); border-radius:3px; background:#fff; }
@@ -392,7 +398,7 @@
     .pay-copy{ appearance:none; border:0; background:none; padding:0; font:inherit; font-size:13px; font-weight:700;
       color:var(--green-deep); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
     .proof-btn{ display:block; text-align:center; cursor:pointer; background:var(--green-deep); color:var(--cream);
-      border:1px solid var(--green-deep); border-radius:3px; padding:14px 20px; font-weight:700; font-size:16px; transition:background .15s ease; }
+      border:1px solid var(--green-deep); border-radius:3px; padding:17px 20px; font-weight:700; font-size:18px; transition:background .15s ease; }
     .proof-btn:hover{ background:#0F4E60; }
     .proof-btn.busy{ opacity:.6; pointer-events:none; }
     .visually-hidden{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
@@ -991,14 +997,14 @@
         <!-- QR + Proof upload -->
         <div class="qrWrap" id="qrWrap">
           <div class="pay-step">
-            <p class="pay-kicker">Step 1 of 2</p>
+            <p class="pay-kicker">Step 1</p>
             <p class="pay-title">Pay <span id="payAmount">$0.00</span> with PayNow</p>
             <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
             <p class="pay-ref">Reference <b id="orderRef">—</b> <button id="copyRef" class="pay-copy" type="button">Copy</button></p>
           </div>
 
           <div class="pay-step">
-            <p class="pay-kicker">Step 2 of 2</p>
+            <p class="pay-kicker">Step 2</p>
             <p class="pay-title">Send your payment screenshot</p>
             <p class="pay-note">Your order is only placed once this is sent.</p>
             <label class="proof-btn" for="paymentProof" id="proofBtn">Upload screenshot</label>
@@ -2012,7 +2018,9 @@
     document.getElementById('payAmount').textContent = money(t.total);
     sentOk = false;
     qrWrap.style.display = 'block';
-    setTimeout(()=> qrWrap.scrollIntoView({ behavior:'smooth', block:'start' }), 50);
+    // Take them straight to it: the payment box at the top of the screen.
+    document.body.classList.add('is-paying');
+    requestAnimationFrame(()=> requestAnimationFrame(()=> qrWrap.scrollIntoView({ behavior:'smooth', block:'start' })));
     mfLog('checkout', money(t.total) + ' · ' + cart.reduce((n, x)=> n + x.qty, 0) + ' drink(s)');
     confirmBtn.textContent = 'Order noted ✓';
     confirmBtn.disabled = true;
@@ -2026,7 +2034,7 @@
   });
 
   clearBtn.addEventListener('click', ()=>{
-    cart = []; saveCart(cart); renderCart(); qrWrap.style.display='none';
+    cart = []; saveCart(cart); renderCart(); qrWrap.style.display='none'; document.body.classList.remove('is-paying');
     confirmBtn.textContent='Check out'; setCheckoutDisabled();
     pendingOrder = null;
     submitBtn.hidden = true; proofInput.value = ''; proofPreview.textContent = ''; setSendStatus('');
@@ -2337,6 +2345,7 @@
     soDoneBtn.addEventListener('click', ()=>{
       hideSuccess();
       qrWrap.style.display = 'none';
+      document.body.classList.remove('is-paying');
       confirmBtn.textContent = 'Check out';
       setCheckoutDisabled();
       pendingOrder = null;
