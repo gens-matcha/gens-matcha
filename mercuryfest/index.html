@@ -373,13 +373,10 @@
       font-weight:700; font-size:14px; color:var(--green-deep);
     }
     #myOrderChip{ position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:9000;
-      display:inline-flex; align-items:center; gap:9px; padding:13px 20px; border:0; border-radius:999px; cursor:pointer;
-      background:var(--green-deep); color:var(--cream); font:inherit; font-weight:700; font-size:16px;
-      box-shadow:0 8px 24px rgba(21,99,121,.35); white-space:nowrap; }
+      padding:14px 22px; border:1px solid var(--green-deep); border-radius:3px; cursor:pointer;
+      background:var(--green-deep); color:var(--cream); font:inherit; font-weight:700; font-size:16px; white-space:nowrap; }
     #myOrderChip[hidden]{ display:none; }
-    #myOrderChip .dot{ width:9px; height:9px; border-radius:50%; background:currentColor; animation:soBlink 1.2s ease-in-out infinite; }
-    #myOrderChip.is-ready{ background:#2E8B57; }
-    #myOrderChip.is-ready .dot{ animation:none; }
+    #myOrderChip.is-ready{ background:#2E8B57; border-color:#2E8B57; }
     .need-name{ font-size:13px; color:#B4441C; margin:0 0 6px; }
     .need-name[hidden]{ display:none; }
     .pay-warn{ background:#FFF4E5; border:1px solid #F5C98B; color:#8A4B00; border-radius:10px; padding:9px 12px; font-size:14px; font-weight:700; margin:0 0 14px; }
@@ -741,18 +738,13 @@
     #successOverlay.st-ready .so-stars{ animation:soPop .6s ease both; }
     @keyframes soPop{ 0%{ transform:scale(.7); } 60%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
 
-    #successOverlay .so-state{ display:inline-flex; align-items:center; gap:8px; margin:0 0 20px;
-      padding:9px 18px; border-radius:30px; font-size:17px; font-weight:700;
-      background:var(--tint); color:var(--green-deep); transition:background .35s ease, color .35s ease; }
-    #successOverlay .so-state .dot{ width:9px; height:9px; border-radius:50%; background:currentColor; animation:soBlink 1.2s ease-in-out infinite; }
-    @keyframes soBlink{ 50%{ opacity:.25; } }
-    #successOverlay.st-ready .so-state{ background:#2E8B57; color:#fff; font-size:19px; }
-    #successOverlay.st-ready .so-state .dot{ display:none; }
+    /* Plain words, in the page's own type: no pill, no dot. */
+    #successOverlay .so-state{ margin:-6px 0 22px; font-size:15px; font-weight:700; letter-spacing:.14em;
+      text-transform:uppercase; color:var(--green-soft); transition:color .35s ease; }
+    #successOverlay.st-ready .so-state{ color:#2E8B57; font-size:17px; }
     #successOverlay.st-ready .so-time{ color:#2E8B57; }
-    #successOverlay.st-done .so-state{ background:var(--tint); color:var(--green-soft); }
-    #successOverlay.st-done .so-state .dot{ display:none; }
     @media (prefers-reduced-motion:reduce){
-      #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat, #successOverlay .so-state .dot{ animation:none; opacity:1; }
+      #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat{ animation:none; opacity:1; }
     }
     #successOverlay .so-done:focus-visible{ outline:2px solid var(--brown); outline-offset:2px; }
 
@@ -879,7 +871,7 @@
       <p class="so-time" id="soTime">&mdash;</p>
 
       <!-- Live: Preparing -> Ready, right here (no new page) -->
-      <p class="so-state" id="soState" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="soStateText">Preparing</span></p>
+      <p class="so-state" id="soState" role="status" aria-live="polite"><span id="soStateText">Preparing</span></p>
 
       <p class="so-label" id="soPlaceLabel">Collect it at</p>
       <p class="so-place">
@@ -902,7 +894,7 @@
   </div>
 
   <!-- After Done: a way back to the order while it's still on the go -->
-  <button type="button" id="myOrderChip" hidden><span class="dot"></span><span id="myOrderChipText">Your order</span></button>
+  <button type="button" id="myOrderChip" hidden><span id="myOrderChipText">Your order</span></button>
 
   <div class="bg-confetti" aria-hidden="true"></div>
   <div class="wrap">
