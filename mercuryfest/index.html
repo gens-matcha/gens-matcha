@@ -744,8 +744,8 @@
       0%,70%,100%{ opacity:.35; transform:translateY(0) rotate(0deg) scale(.9); }
       30%        { opacity:1;   transform:translateY(-10px) rotate(14deg) scale(1.08); }
     }
-    #successOverlay.st-ready .so-stars{ animation:soPop .6s ease both; }
-    @keyframes soPop{ 0%{ transform:scale(.7); } 60%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
+    #successOverlay.st-ready .so-stars{ animation:soPop .35s ease-out both; }
+    @keyframes soPop{ from{ transform:scale(.85); opacity:.4; } to{ transform:scale(1); opacity:1; } }
 
     /* Plain words, in the page's own type: no pill, no dot. */
     #successOverlay .so-state{ margin:-6px 0 22px; font-size:15px; font-weight:700; letter-spacing:.14em;
