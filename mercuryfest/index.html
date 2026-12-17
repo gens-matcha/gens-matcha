@@ -385,10 +385,8 @@
     /* Payment: two quiet, centred steps in the page's own type */
     .pay-step{ text-align:center; padding:6px 0 24px; }
     .pay-step + .pay-step{ border-top:2px solid var(--green-deep); padding-top:26px; padding-bottom:4px; }
-    .pay-kicker{ display:inline-block; margin:0 0 12px; padding:6px 14px; border-radius:3px;
-      background:var(--green-deep); color:var(--cream);
-      font-size:14px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
-    .pay-title{ margin:0 0 8px; font-size:23px; line-height:1.25; font-weight:700; color:var(--brown); }
+    .pay-title{ margin:0 0 8px; font-size:24px; line-height:1.25; font-weight:700; color:var(--brown); }
+    .pay-num{ color:var(--green-deep); }
     .pay-title #payAmount{ color:var(--green-deep); }
     .pay-note{ margin:0 0 14px; font-size:14px; color:var(--green-soft); }
     .pay-note:empty{ display:none; }
@@ -748,9 +746,8 @@
     @keyframes soPop{ from{ transform:scale(.85); opacity:.4; } to{ transform:scale(1); opacity:1; } }
 
     /* Plain words, in the page's own type: no pill, no dot. */
-    #successOverlay .so-state{ margin:-6px 0 22px; font-size:15px; font-weight:700; letter-spacing:.14em;
-      text-transform:uppercase; color:var(--green-soft); transition:color .35s ease; }
-    #successOverlay.st-ready .so-state{ color:#2E8B57; font-size:17px; }
+    #successOverlay .so-state{ margin:-6px 0 22px; font-size:20px; font-weight:700; color:var(--green-soft); transition:color .35s ease; }
+    #successOverlay.st-ready .so-state{ color:#2E8B57; font-size:22px; }
     #successOverlay.st-ready .so-time{ color:#2E8B57; }
     @media (prefers-reduced-motion:reduce){
       #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat{ animation:none; opacity:1; }
@@ -997,15 +994,13 @@
         <!-- QR + Proof upload -->
         <div class="qrWrap" id="qrWrap">
           <div class="pay-step">
-            <p class="pay-kicker">Step 1</p>
-            <p class="pay-title">Pay <span id="payAmount">$0.00</span> with PayNow</p>
+            <p class="pay-title"><span class="pay-num">1.</span> Pay <span id="payAmount">$0.00</span> with PayNow</p>
             <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
             <p class="pay-ref">Reference <b id="orderRef">—</b> <button id="copyRef" class="pay-copy" type="button">Copy</button></p>
           </div>
 
           <div class="pay-step">
-            <p class="pay-kicker">Step 2</p>
-            <p class="pay-title">Send your payment screenshot</p>
+            <p class="pay-title"><span class="pay-num">2.</span> Send your payment screenshot</p>
             <p class="pay-note">Your order is only placed once this is sent.</p>
             <label class="proof-btn" for="paymentProof" id="proofBtn">Upload screenshot</label>
             <input type="file" id="paymentProof" name="proof" accept="image/*" class="visually-hidden">
@@ -2233,7 +2228,7 @@
   let watching = null;   // { n, k, state }
   const STATE_UI = {
     preparing: { head: "Thanks! We're making your order", pill: 'Preparing', place: 'Collect it at' },
-    ready:     { head: 'Your order is ready!',          pill: 'Ready',   place: 'Come and collect it at' },
+    ready:     { head: 'Your order is ready!',          pill: 'Ready to collect',   place: 'Come and collect it at' },
     collected: { head: 'Enjoy your drink!',                 pill: 'Collected', place: 'See you at' },
     cancelled: { head: 'This order was cancelled',          pill: 'Cancelled', place: 'Please come and see us at' }
   };
