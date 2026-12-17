@@ -372,6 +372,37 @@
       border:1px solid var(--green-deep); border-radius:999px; padding:7px 12px;
       font-weight:700; font-size:14px; color:var(--green-deep);
     }
+    #myOrderChip{ position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:9000;
+      display:inline-flex; align-items:center; gap:9px; padding:13px 20px; border:0; border-radius:999px; cursor:pointer;
+      background:var(--green-deep); color:var(--cream); font:inherit; font-weight:700; font-size:16px;
+      box-shadow:0 8px 24px rgba(21,99,121,.35); white-space:nowrap; }
+    #myOrderChip[hidden]{ display:none; }
+    #myOrderChip .dot{ width:9px; height:9px; border-radius:50%; background:currentColor; animation:soBlink 1.2s ease-in-out infinite; }
+    #myOrderChip.is-ready{ background:#2E8B57; }
+    #myOrderChip.is-ready .dot{ animation:none; }
+    .need-name{ font-size:13px; color:#B4441C; margin:0 0 6px; }
+    .need-name[hidden]{ display:none; }
+    .pay-warn{ background:#FFF4E5; border:1px solid #F5C98B; color:#8A4B00; border-radius:10px; padding:9px 12px; font-size:14px; font-weight:700; margin:0 0 14px; }
+    .pay-step{ display:flex; gap:12px; text-align:left; padding:14px 0; border-top:1px dashed var(--line); }
+    .pay-step:first-of-type{ border-top:0; padding-top:0; }
+    .pay-n{ flex:0 0 30px; height:30px; border-radius:50%; background:var(--green-deep); color:var(--cream);
+      display:flex; align-items:center; justify-content:center; font-weight:700; }
+    .pay-body{ flex:1; min-width:0; }
+    .pay-title{ font-weight:700; font-size:16px; color:var(--green-deep); margin:3px 0 4px; }
+    .pay-title b{ font-size:19px; }
+    .pay-body .hint{ color:var(--green-soft); font-size:13px; margin:0 0 10px; }
+    .pay-body img{ display:block; max-width:230px; width:100%; border-radius:10px; border:1px solid var(--line); margin:12px 0 0; background:#fff; }
+    .proof-btn{ display:block; text-align:center; cursor:pointer; background:var(--green-deep); color:var(--cream);
+      border-radius:10px; padding:14px; font-weight:700; font-size:16px; }
+    .proof-btn.busy{ opacity:.6; pointer-events:none; }
+    .visually-hidden{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    .retry-btn{ display:block; width:100%; margin-top:10px; padding:12px; border-radius:10px; border:1px solid var(--green-deep);
+      background:#fff; color:var(--green-deep); font:inherit; font-weight:700; cursor:pointer; }
+    .retry-btn[hidden]{ display:none; }
+    .send-status{ margin-top:10px; font-size:14px; }
+    .send-status:empty{ display:none; }
+    .send-status.is-error{ background:#FDECEA; border:1px solid #F3B8B0; color:#A12A1C; border-radius:10px; padding:10px 12px; font-weight:700; }
+    .send-status.is-busy{ color:var(--green-deep); font-weight:700; }
     .copyBtn{ background:var(--green-deep); color:var(--cream); border:0; border-radius:6px; padding:5px 10px; font-family:inherit; font-weight:700; font-size:12px; }
 
     /* Recommended hand-drawn star */
@@ -662,10 +693,10 @@
     #successOverlay .so-head{ font-size:22px; line-height:1.3; font-weight:700; color:var(--green-deep); margin:0 0 22px; }
     #successOverlay .so-rule{ height:1px; background:var(--line); border:0; margin:0 0 20px; }
     #successOverlay .so-label{ font-size:14px; color:var(--green-soft); margin:0 0 4px; }
-    #successOverlay .so-time{ font-size:38px; line-height:1.1; font-weight:700; color:var(--green-deep); letter-spacing:-.01em; margin:0 0 18px; }
+    #successOverlay .so-time{ font-size:56px; line-height:1.1; font-weight:700; color:var(--green-deep); letter-spacing:-.01em; margin:0 0 18px; }
     /* block-level flex, not inline-flex -- inline-flex let the ref pill sit beside it */
     #successOverlay .so-place{ display:flex; align-items:center; justify-content:center; gap:8px;
-      font-size:24px; line-height:1.2; font-weight:700; color:var(--brown); margin:0 0 22px; }
+      font-size:24px; line-height:1.2; font-weight:700; color:var(--brown); margin:0 0 26px; }
     #successOverlay .so-place svg{ width:19px; height:19px; color:var(--green-soft); flex:none; }
 
     #successOverlay .so-ref{ display:inline-flex; align-items:center; gap:10px; background:#fff;
@@ -865,14 +896,13 @@
 
       <p class="so-stamp" id="soStamp" hidden></p>
 
-      <div class="so-note">
-        <p class="so-note-title">Your order number is a real star</p>
-        <p class="so-note-body">Look up <b id="soStarName">&mdash;</b> to find yours in the sky.</p>
-      </div>
 
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
   </div>
+
+  <!-- After Done: a way back to the order while it's still on the go -->
+  <button type="button" id="myOrderChip" hidden><span class="dot"></span><span id="myOrderChipText">Your order</span></button>
 
   <div class="bg-confetti" aria-hidden="true"></div>
   <div class="wrap">
@@ -957,6 +987,7 @@
           <input type="text" id="teleHandle" placeholder="@yourhandle or your name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         </div>
 
+        <p class="need-name" id="needName">Add your Telegram handle or name above to check out.</p>
         <div class="btn-group">
           <button id="confirmBtn">Check out</button>
           <button id="clearBtn">Clear cart</button>
@@ -964,28 +995,31 @@
 
         <!-- QR + Proof upload -->
         <div class="qrWrap" id="qrWrap">
-          <div class="qrHeader">
-            <div class="title">PayNow to complete order</div>
-            <p class="hint">Enter this reference in your banking app:</p>
-            <div class="orderRefBlock">
-              <span id="orderRef">—</span>
-              <button id="copyRef" class="copyBtn">Copy</button>
+          <p class="pay-warn">Your order isn't placed yet. Finish both steps below.</p>
+
+          <div class="pay-step">
+            <span class="pay-n">1</span>
+            <div class="pay-body">
+              <div class="pay-title">Pay <b id="payAmount">$0.00</b> with PayNow</div>
+              <p class="hint">Scan or save the QR. Add this reference if your bank asks:</p>
+              <div class="orderRefBlock">
+                <span id="orderRef">—</span>
+                <button id="copyRef" class="copyBtn">Copy</button>
+              </div>
+              <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
             </div>
           </div>
 
-          <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
-
-          <p class="small muted" style="margin:12px 0">
-            Scan the QR, pay the exact amount shown, and include the reference above.
-          </p>
-
-          <div class="teleGroup" style="text-align:left; margin-bottom:0">
-            <label class="teleLabel" for="paymentProof">Upload payment proof</label>
-            <input type="file" id="paymentProof" name="proof" accept="image/*">
-            <div id="proofPreview" class="small muted" style="margin-top:8px"></div>
-            <div class="row" style="margin-top:14px; flex-wrap:wrap">
-              <button id="submitProofBtn" disabled>Submit proof</button>
-              <span id="submitStatus" class="small"></span>
+          <div class="pay-step">
+            <span class="pay-n">2</span>
+            <div class="pay-body">
+              <div class="pay-title">Send us your payment screenshot</div>
+              <p class="hint">Your order is sent as soon as you pick it.</p>
+              <label class="proof-btn" for="paymentProof" id="proofBtn">📎 Choose payment screenshot</label>
+              <input type="file" id="paymentProof" name="proof" accept="image/*" class="visually-hidden">
+              <div id="proofPreview" class="small muted" style="margin-top:8px"></div>
+              <button id="submitProofBtn" class="retry-btn" hidden>Try sending again</button>
+              <div id="submitStatus" class="send-status" role="status" aria-live="polite"></div>
             </div>
           </div>
         </div>
@@ -1634,6 +1668,7 @@
   }
 
   function renderCart(){
+    try { setCheckoutDisabled(); } catch(e){}   // keeps the 'add your name' hint in step with the cart
     const totalItems = cart.reduce((sum, it) => sum + it.qty, 0);
     $count.textContent = totalItems;
 
@@ -1942,10 +1977,30 @@
   function setCheckoutDisabled(){
     const hasTelegram = teleInput.value.trim() !== '';
     confirmBtn.disabled = !hasTelegram;
+    const nn = document.getElementById('needName');
+    if(nn) nn.hidden = hasTelegram || cart.length === 0;
   }
   setCheckoutDisabled();
 
   let pendingOrder = null;
+  let sentOk = false;
+
+  // Small notes to the server's activity log (see the staff screen's Help tab).
+  function mfLog(kind, detail){
+    try {
+      const body = JSON.stringify({ kind, detail: String(detail || '').slice(0, 280),
+        ref: pendingOrder ? pendingOrder.order_id : '', name: (teleInput && teleInput.value || '').trim() });
+      if(!(navigator.sendBeacon && navigator.sendBeacon(API + '/api/log', body))){
+        fetch(API + '/api/log', { method:'POST', body, keepalive:true, headers:{ 'Content-Type':'text/plain' } }).catch(()=>{});
+      }
+    } catch(e){}
+  }
+  window.addEventListener('error', e => mfLog('jserror', (e.message || 'error') + ' @' + (e.lineno || '')));
+  // Leaving after checkout but before the order went through: ask first, and note it.
+  window.addEventListener('beforeunload', e => {
+    if(pendingOrder && !sentOk){ e.preventDefault(); e.returnValue = ''; }
+  });
+  window.addEventListener('pagehide', () => { if(pendingOrder && !sentOk) mfLog('leftpage', 'left after checkout, order not sent'); });
 
   confirmBtn.addEventListener('click', ()=>{
     if(cart.length===0){ alert('Cart is empty.'); return; }
@@ -1969,7 +2024,11 @@
     };
 
     orderRefEl.textContent = orderId;
+    document.getElementById('payAmount').textContent = money(t.total);
+    sentOk = false;
     qrWrap.style.display = 'block';
+    setTimeout(()=> qrWrap.scrollIntoView({ behavior:'smooth', block:'start' }), 50);
+    mfLog('checkout', money(t.total) + ' · ' + cart.reduce((n, x)=> n + x.qty, 0) + ' drink(s)');
     confirmBtn.textContent = 'Order noted ✓';
     confirmBtn.disabled = true;
 
@@ -1985,7 +2044,7 @@
     cart = []; saveCart(cart); renderCart(); qrWrap.style.display='none';
     confirmBtn.textContent='Check out'; setCheckoutDisabled();
     pendingOrder = null;
-    submitBtn.disabled = true; proofInput.value = ''; proofPreview.textContent = ''; submitStatus.textContent='';
+    submitBtn.hidden = true; proofInput.value = ''; proofPreview.textContent = ''; setSendStatus('');
 
     stickyProgressState.isInCheckout = false;
     stickyProgressState.hasReachedThreshold = false;
@@ -1995,10 +2054,9 @@
 
   proofInput.addEventListener('change', ()=>{
     const f = proofInput.files[0];
-    proofPreview.textContent = f ? `Selected: ${f.name}` : '';
-    submitBtn.disabled = !f;
-    // Start shrinking it now, while they look over the order, so Submit is quick.
+    proofPreview.textContent = f ? `Screenshot: ${f.name}` : '';
     proofPrep = f ? { file: f, data: proofDataUrl(f) } : null;
+    if(f) sendOrder();   // picking it is the send
   });
   let proofPrep = null;
 
@@ -2078,72 +2136,69 @@
     throw lastErr;
   }
 
-  submitBtn.addEventListener('click', async ()=>{
+  /* ---- Sending the order ----
+     Picking the screenshot sends the order straight away (no separate Submit
+     button to forget). If it fails, a clear message and a "Try sending again"
+     button appear. Every step is also noted on the server's activity log, so
+     staff can look a customer up when they say "it's not working". */
+  function setSendStatus(text, kind){
+    submitStatus.textContent = text || '';
+    submitStatus.className = 'send-status' + (kind ? ' is-' + kind : '');
+  }
+  const PAID_HELP = " If you've already paid, show this screen at " + (OUTLET.pickup || 'the booth') + " and we'll sort it out.";
+  let sending = false;
+  async function sendOrder(){
+    if(sending) return;
+    const f = proofInput.files[0];
+    if(!pendingOrder){ setSendStatus('Tap Check out first.', 'error'); return; }
+    if(!f){ setSendStatus('Pick your payment screenshot first.', 'error'); return; }
+    sending = true;
+    const proofBtn = document.getElementById('proofBtn');
+    proofBtn.classList.add('busy');
+    submitBtn.hidden = true;
+    setSendStatus('Sending your order…', 'busy');
+    unlockSound();   // the tap that picked the screenshot lets the Ready chime play later
+    mfLog('sending', f.type + ' ' + Math.round(f.size / 1024) + ' KB');
+    pendingOrder.pickup_time = '';   // no pickup time: the counter board calls the number
     try {
-      if(!pendingOrder){ alert('Please click Check out first.'); return; }
-      const f = proofInput.files[0];
-      if(!f){ alert('Please select a screenshot.'); return; }
-      submitBtn.disabled = true; submitStatus.textContent = 'Uploading…'; submitStatus.className = 'small muted';
-      unlockSound();   // this tap is what lets the Ready chime play later
-
-      // Calculate pickup time (current time + 10 minutes)
-      const now = new Date();
-      const pickupTime = new Date(now.getTime() + 10 * 60 * 1000);
-      const hours = pickupTime.getHours();
-      const minutes = pickupTime.getMinutes();
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      const displayHours = hours % 12 || 12;
-      const displayMinutes = minutes.toString().padStart(2, '0');
-      const pickupTimeStr = `${displayHours}:${displayMinutes} ${ampm}`;
-
-      pendingOrder.pickup_time = '';   // no pickup time: the counter board calls the number
-
       const resp = await uploadOrderWithProof(pendingOrder, f);
       if(resp.ok){
-        submitStatus.textContent = 'Submitted ✓'; submitStatus.className = 'small success-text';
-
-        // Where their card sits now comes back with the order, so the receipt
-        // needs no second lookup. The server moved it; we only report it.
-        let stampLine = '';
-        if(LOYALTY && rewards.known && resp.orders != null){
-          rewards.pastOrders = Number(resp.orders) || 0;
-          stampLine = stampLineFor(rewards.pastOrders, !!resp.redeemed);
-        }
-
+        setSendStatus('');
         rememberOrder(resp.number, resp.token);
-        showSuccess(pendingOrder.order_id, pickupTimeStr, stampLine, resp.number);
+        showSuccess(resp.number, '', '', resp.number);
+        sentOk = true;
 
         cart = []; saveCart(cart); renderCart();
-
         stickyProgressState.isInCheckout = false;
         stickyProgressState.hasReachedThreshold = false;
         if(stickyProgressState.hideTimeout){ clearTimeout(stickyProgressState.hideTimeout); stickyProgressState.hideTimeout = null; }
         if(window.innerWidth <= 900){ showStickyProgressBar(); }
       } else if (resp.closed) {
-        submitStatus.textContent = "Sorry, we've just closed.";
-        submitStatus.className = 'small muted';
-        showClosed(true);   // fade the closed overlay in over the menu
+        setSendStatus("Sorry, we've closed for now." + PAID_HELP, 'error');
+        showClosed(true);
       } else if ((resp.soldOut && resp.soldOut.length) || (resp.soldOutMilks && resp.soldOutMilks.length)) {
-        // Something sold out between loading the page and paying — sync and tell them.
         applySoldOut(resp.soldOut || [], resp.soldOutMilks || []);
-        submitStatus.textContent = resp.error || 'An item just sold out.';
-        submitStatus.className = 'small muted';
-        submitBtn.disabled = false;
+        setSendStatus((resp.error || 'An item just sold out.') + PAID_HELP, 'error');
+        submitBtn.hidden = false;
       } else {
-        submitStatus.textContent = 'Upload failed: ' + (resp.error || 'unknown error');
-        submitBtn.disabled = false;
+        setSendStatus((resp.error || "Your order didn't go through.") + ' Please try again.', 'error');
+        submitBtn.hidden = false;
       }
     } catch(e){
-      submitStatus.textContent = 'Network error: ' + e.message;
-      submitBtn.disabled = false;
+      setSendStatus("Couldn't reach us. Check your internet connection, then tap Try sending again. Your payment screenshot is still here.", 'error');
+      mfLog('error', 'network: ' + (e && e.message));
+      submitBtn.hidden = false;
+    } finally {
+      sending = false;
+      proofBtn.classList.remove('busy');
     }
-  });
+  }
+  submitBtn.addEventListener('click', sendOrder);
 
   // ---- Order confirmation overlay ----
   const successOverlay = document.getElementById('successOverlay');
   const soTime     = document.getElementById('soTime');
   const soRef      = document.getElementById('soRef');
-  const soStarName = document.getElementById('soStarName');
   const soStamp    = document.getElementById('soStamp');
   const soCopyBtn  = document.getElementById('soCopy');
   const soDoneBtn  = document.getElementById('soDone');
@@ -2206,7 +2261,24 @@
       if(successOverlay.getAttribute('aria-hidden') === 'true') showSuccess(watching.n, '', '', watching.n, true);
     }
     if(st === 'collected' || st === 'cancelled') stopWatching();
+    updateChip();
   }
+  // The little "Your order #12 · Preparing" button, shown while the box is closed.
+  function updateChip(){
+    const chip = document.getElementById('myOrderChip');
+    if(!chip) return;
+    const live = watching && (watching.state === 'preparing' || watching.state === 'ready');
+    const boxOpen = successOverlay.getAttribute('aria-hidden') === 'false';
+    chip.hidden = !live || boxOpen;
+    if(live){
+      chip.classList.toggle('is-ready', watching.state === 'ready');
+      document.getElementById('myOrderChipText').textContent =
+        'Your order #' + watching.n + ' · ' + (watching.state === 'ready' ? 'Ready ✓' : 'Preparing');
+    }
+  }
+  document.getElementById('myOrderChip').addEventListener('click', ()=>{
+    if(watching) showSuccess(watching.n, '', '', watching.n, true);
+  });
   async function checkOrder(){
     if(!watching) return;
     try {
@@ -2237,10 +2309,8 @@
     if(!successOverlay) return;
     // The sheet's order number is the one on the counter board.
     if(number != null && number !== ''){ orderId = String(number); }
-    const starNum = orderId.replace('HR-', '').replace(/^0+/, '');
-    soTime.textContent     = orderId;
+    soTime.textContent     = '#' + orderId;
     soRef.textContent      = orderId;
-    soStarName.textContent = '"HR ' + starNum + ' star"';
 
     if(stampLine){ soStamp.innerHTML = stampLine; soStamp.hidden = false; }
     else { soStamp.hidden = true; }
@@ -2253,6 +2323,7 @@
     successOverlay.style.opacity = '1';
     successOverlay.classList.add('is-open');
     if(soDoneBtn) soDoneBtn.focus();
+    updateChip();
   }
 
   function hideSuccess(){
@@ -2260,6 +2331,7 @@
     successOverlay.style.opacity = '0';
     successOverlay.classList.remove('is-open');
     successOverlay.setAttribute('aria-hidden', 'true');
+    updateChip();
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     setTimeout(function(){ if(successOverlay.style.opacity === '0') successOverlay.style.display = 'none'; }, 450);
@@ -2285,8 +2357,8 @@
       pendingOrder = null;
       proofInput.value = '';
       proofPreview.textContent = '';
-      submitStatus.textContent = '';
-      submitBtn.disabled = true;
+      setSendStatus('');
+      submitBtn.hidden = true;
     });
   }
 
