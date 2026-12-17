@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- ==========================================================================
+       Mercury Fest: "is my drink ready?" Opened from the Track my order button
+       on the confirmation screen (?n=<number>&k=<key>). Shows Preparing / Ready
+       live from the event server (address in ../mf-api.js). Orders placed on
+       this phone are remembered, so the plain /mercuryfest/order/ link works
+       too. Delete with the rest of mercuryfest/ after the event.
+       ========================================================================== -->
+  <script src="/mercuryfest/mf-api.js"></script>
+  <title>My order · Gens Matcha × Mercury Fest</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/img/star.png" />
+  <meta name="theme-color" content="#FFFDF7" />
+  <meta name="robots" content="noindex" />
+  <style>
+    @font-face{ font-family:'Brandon Grotesque'; src:url("/fonts/Gen's Matcha Regular.woff2") format('woff2'); font-weight:400; font-display:swap; }
+    @font-face{ font-family:'Brandon Grotesque'; src:url("/fonts/Gen's Matcha Bold.woff2") format('woff2'); font-weight:700; font-display:swap; }
+    :root{
+      --cream:#FFFDF7; --deep:#166D85; --mid:#37A1BE; --soft:#91BDCA; --line:#DBECF1; --tint:#EBF6F8;
+      --ready:#2E8B57; --ready-tint:#E5F4EA; --brown:#4A3324;
+    }
+    *{ box-sizing:border-box }
+    html,body{ margin:0; min-height:100%; background:var(--cream); color:var(--deep);
+      font:16px/1.5 'Brandon Grotesque', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; }
+    [hidden]{ display:none !important }
+    .wrap{ max-width:460px; margin:0 auto; padding:28px 20px calc(36px + env(safe-area-inset-bottom)); text-align:center }
+    .brand{ font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:13px; color:var(--mid) }
+    .card{ margin-top:18px; background:#fff; border:1px solid var(--line); border-radius:22px; padding:26px 22px 24px;
+      box-shadow:0 10px 30px rgba(22,109,133,.08); transition:background .4s, border-color .4s }
+    .label{ font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); margin:0 }
+    .num{ font-size:76px; font-weight:700; line-height:1.05; margin:4px 0 10px; font-variant-numeric:tabular-nums; color:var(--deep) }
+    .stars{ height:86px; position:relative; margin:6px 0 4px }
+    .stars img{ position:absolute; left:50%; top:50%; width:80px; transform:translate(-50%,-50%) }
+    .card.preparing .stars img{ animation:bob 2.4s ease-in-out infinite }
+    .card.ready .stars img{ animation:pop .9s ease both, spin 6s linear .9s infinite }
+    @keyframes bob{ 50%{ transform:translate(-50%,-58%) rotate(-6deg) } }
+    @keyframes pop{ 0%{ transform:translate(-50%,-50%) scale(.6) } 60%{ transform:translate(-50%,-50%) scale(1.25) } 100%{ transform:translate(-50%,-50%) scale(1) } }
+    @keyframes spin{ to{ transform:translate(-50%,-50%) rotate(360deg) } }
+    .headline{ font-size:26px; font-weight:700; margin:6px 0 4px; color:var(--brown) }
+    .sub{ margin:0; color:var(--deep); font-size:17px }
+    .steps{ display:flex; align-items:center; gap:10px; margin:22px 0 4px }
+    .step{ flex:1; padding:10px 6px; border-radius:14px; background:var(--tint); color:var(--soft); font-weight:700; font-size:15px; transition:all .4s }
+    .bar{ width:22px; height:3px; border-radius:3px; background:var(--line); flex:0 0 auto }
+    .card.preparing .s-prep{ background:var(--deep); color:#fff }
+    .card.ready .s-prep, .card.collected .s-prep{ background:var(--tint); color:var(--deep) }
+    .card.ready .s-ready, .card.collected .s-ready{ background:var(--ready); color:#fff }
+    .card.ready{ background:var(--ready-tint); border-color:var(--ready) }
+    .card.ready .num{ color:var(--ready) }
+    .card.ready .headline{ color:var(--ready) }
+    .card.cancelled{ background:#FFF4EF; border-color:#F2C7B2 }
+    .place{ display:inline-flex; align-items:center; gap:6px; margin-top:16px; padding:8px 14px; border-radius:30px; background:var(--tint); font-weight:700 }
+    .place svg{ width:18px; height:18px }
+    .items{ list-style:none; padding:0; margin:20px 0 0; text-align:left; border-top:1px dashed var(--line) }
+    .items li{ display:flex; justify-content:space-between; gap:12px; padding:9px 2px; border-bottom:1px dashed var(--line) }
+    .items .m{ color:var(--soft) }
+    .total{ display:flex; justify-content:space-between; padding:10px 2px 0; font-weight:700 }
+    .hint{ font-size:14px; color:var(--soft); margin:16px 0 0 }
+    .btn{ display:inline-block; appearance:none; border:0; border-radius:14px; padding:13px 18px; font:inherit; font-weight:700;
+      background:var(--deep); color:#fff; text-decoration:none; cursor:pointer }
+    .btn.ghost{ background:transparent; color:var(--deep); border:1px solid var(--line) }
+    .row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:20px }
+    .mine{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:18px }
+    .mine button{ border:1px solid var(--line); background:#fff; color:var(--deep); border-radius:20px; padding:6px 12px; font:inherit; font-weight:700; cursor:pointer }
+    .mine button.on{ background:var(--deep); color:#fff; border-color:var(--deep) }
+    #find input{ width:100%; font:inherit; font-size:30px; text-align:center; letter-spacing:.2em; padding:12px; border:1px solid var(--line); border-radius:14px; margin:14px 0 10px; color:var(--deep) }
+    #err{ color:#B4441C; min-height:22px; margin-top:8px }
+    .conn{ font-size:12px; color:var(--soft); margin-top:22px }
+    @media (prefers-reduced-motion:reduce){ .stars img{ animation:none !important } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">Gens Matcha × Mercury Fest</div>
+
+    <!-- No order known on this phone: ask for the number -->
+    <div class="card" id="find" hidden>
+      <p class="headline">Find your order</p>
+      <p class="sub">Type the 4-digit number from your confirmation.</p>
+      <input id="findInput" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" />
+      <button class="btn" id="findBtn" style="width:100%">Show my order</button>
+      <div id="err"></div>
+    </div>
+
+    <!-- The order -->
+    <div class="card preparing" id="card" hidden>
+      <p class="label">Your order number</p>
+      <div class="num" id="num">—</div>
+      <div class="stars"><img id="starImg" src="/img/star-loading-2.png" alt=""></div>
+      <p class="headline" id="headline">Getting your order…</p>
+      <p class="sub" id="sub"></p>
+      <div class="steps" id="steps">
+        <div class="step s-prep">Preparing</div><div class="bar"></div><div class="step s-ready">Ready</div>
+      </div>
+      <div class="place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span id="place">Booth A4</span></div>
+      <ul class="items" id="items" hidden></ul>
+      <div class="total" id="total" hidden></div>
+      <p class="hint" id="keepOpen">Keep this page open. It updates by itself and chimes when your drink is ready.</p>
+      <div class="row">
+        <button class="btn" id="soundBtn">🔔 Chime when ready</button>
+      </div>
+    </div>
+
+    <div class="mine" id="mine" hidden></div>
+    <div class="row">
+      <a class="btn ghost" href="../">Back to the menu</a>
+      <button class="btn ghost" id="otherBtn" hidden>Another order number</button>
+    </div>
+    <div class="conn" id="conn"></div>
+  </div>
+
+<script>
+(function(){
+  'use strict';
+  var API = window.MF_API;
+  var KEY = 'mf_my_orders_v1';
+  var $ = function(id){ return document.getElementById(id); };
+
+  function mine(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function remember(n, k){
+    try {
+      var list = mine();
+      var old = list.filter(function(o){ return o.n === n; })[0];
+      list = list.filter(function(o){ return o.n !== n; });
+      list.unshift({ n: n, k: k || (old && old.k) || '', at: Date.now() });
+      localStorage.setItem(KEY, JSON.stringify(list.slice(0, 10)));
+    } catch(e){}
+  }
+
+  // Which order? The link's ?n=&k=, else the newest one placed on this phone.
+  var q = new URLSearchParams(location.search);
+  var current = null;   // { n, k }
+  if (/^\d{4}$/.test(q.get('n') || '')){
+    current = { n: q.get('n'), k: q.get('k') || '' };
+    if (!current.k){ var m = mine().filter(function(o){ return o.n === current.n; })[0]; if (m) current.k = m.k; }
+    remember(current.n, current.k);
+  } else {
+    var recent = mine().filter(function(o){ return Date.now() - o.at < 3 * 86400000; })[0];
+    if (recent) current = { n: recent.n, k: recent.k };
+  }
+
+  // ---- Sound: browsers only allow it after a tap ----
+  var ctx = null, soundOn = false;
+  function chime(){
+    if (navigator.vibrate) try { navigator.vibrate([200, 100, 200, 100, 400]); } catch(e){}
+    if (!soundOn || !ctx) return;
+    try {
+      if (ctx.state === 'suspended') ctx.resume();
+      var t = ctx.currentTime;
+      [1046.5, 1318.5, 1568, 2093].forEach(function(f, i){
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + i * 0.14);
+        g.gain.exponentialRampToValueAtTime(0.45, t + i * 0.14 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.14 + 0.6);
+        o.connect(g); g.connect(ctx.destination); o.start(t + i * 0.14); o.stop(t + i * 0.14 + 0.65);
+      });
+    } catch(e){}
+  }
+  $('soundBtn').onclick = function(){
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch(e){}
+    soundOn = true;
+    $('soundBtn').textContent = '🔔 Chime is on';
+    $('soundBtn').disabled = true;
+    keepAwake();
+  };
+
+  var wake = null;
+  function keepAwake(){
+    try {
+      if ('wakeLock' in navigator && !wake){
+        navigator.wakeLock.request('screen').then(function(l){ wake = l; l.addEventListener('release', function(){ wake = null; }); }).catch(function(){});
+      }
+    } catch(e){}
+  }
+
+  // ---- Showing an order ----
+  var lastStatus = null;
+  var TEXT = {
+    preparing: ['We\u2019re making it', 'Your drink is being prepared. We\u2019ll call your number.', '/img/star-loading-2.png'],
+    ready:     ['It\u2019s ready! 🎉', 'Come and collect it at the booth.', '/img/star-loading-3.png'],
+    collected: ['Enjoy your drink!', 'Thanks for coming to see us at Mercury Fest ⭐', '/img/star-loading-1.png'],
+    cancelled: ['This order was cancelled', 'Please come and talk to us at the booth.', '/img/star-loading-1.png']
+  };
+  function money(n){ return '$' + Number(n).toFixed(2); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function paint(o){
+    var card = $('card');
+    card.hidden = false; $('find').hidden = true;
+    $('num').textContent = o.number;
+    if (o.place) $('place').textContent = o.place;
+    var st = TEXT[o.status] ? o.status : 'preparing';
+    card.className = 'card ' + st;
+    $('headline').textContent = TEXT[st][0];
+    $('sub').textContent = TEXT[st][1];
+    $('starImg').src = TEXT[st][2];
+    $('steps').hidden = (st === 'cancelled');
+    $('keepOpen').hidden = $('soundBtn').parentNode.hidden = (st !== 'preparing');
+    document.title = (st === 'ready' ? '✅ Ready! ' : st === 'preparing' ? '⏳ ' : '') + o.number + ' · Gens Matcha';
+
+    if (o.items){
+      $('items').innerHTML = o.items.map(function(i){
+        return '<li><span>' + i.qty + '× ' + esc(i.title) + (i.milk ? ' <span class="m">· ' + (i.milk === 'Oatmilk' ? 'Oat' : 'Fresh') + '</span>' : '') +
+               '</span><span>' + money(i.price * i.qty) + '</span></li>';
+      }).join('');
+      $('total').innerHTML = '<span>Total</span><span>' + money(o.total) + '</span>';
+      $('items').hidden = $('total').hidden = false;
+    } else { $('items').hidden = $('total').hidden = true; }
+
+    if (lastStatus && lastStatus !== 'ready' && st === 'ready') chime();
+    lastStatus = st;
+    paintMine();
+  }
+
+  function paintMine(){
+    var list = mine().filter(function(o){ return Date.now() - o.at < 3 * 86400000; });
+    $('mine').hidden = list.length < 2;
+    $('mine').innerHTML = list.map(function(o){
+      return '<button data-n="' + o.n + '" class="' + (current && o.n === current.n ? 'on' : '') + '">' + o.n + '</button>';
+    }).join('');
+    $('otherBtn').hidden = !current;
+  }
+  $('mine').onclick = function(e){
+    var b = e.target.closest('button[data-n]'); if (!b) return;
+    var o = mine().filter(function(x){ return x.n === b.dataset.n; })[0];
+    if (o) choose(o.n, o.k);
+  };
+  $('otherBtn').onclick = function(){
+    current = null; lastStatus = null;
+    $('card').hidden = true; $('find').hidden = false; $('findInput').value = ''; $('findInput').focus();
+    history.replaceState(null, '', location.pathname);
+  };
+
+  function choose(n, k){
+    current = { n: n, k: k || '' }; lastStatus = null;
+    history.replaceState(null, '', '?n=' + n + (k ? '&k=' + encodeURIComponent(k) : ''));
+    load();
+  }
+
+  var lastOk = 0;
+  function load(){
+    if (!current) return Promise.resolve();
+    return fetch(API + '/api/orders/' + current.n + (current.k ? '?k=' + encodeURIComponent(current.k) : '') + (current.k ? '&' : '?') + 't=' + Date.now(), { cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        lastOk = Date.now(); setConn();
+        if (!d.ok){
+          if (!$('card').hidden) return;          // keep showing what we had
+          $('find').hidden = false; $('err').textContent = 'We can\u2019t find order ' + current.n + '. Check the number?';
+          return;
+        }
+        $('err').textContent = '';
+        remember(d.number, current.k);
+        paint(d);
+      })
+      .catch(function(){ setConn(); });
+  }
+
+  $('findBtn').onclick = function(){
+    var v = $('findInput').value.replace(/\D/g, '');
+    if (v.length !== 4){ $('err').textContent = 'Order numbers have 4 digits.'; return; }
+    var m = mine().filter(function(o){ return o.n === v; })[0];
+    choose(v, m ? m.k : '');
+  };
+  $('findInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('findBtn').click(); });
+
+  // ---- Live updates ----
+  var live = false;
+  function setConn(){
+    var stale = Date.now() - lastOk > 45000;
+    $('conn').textContent = !current ? '' : (live || !stale) ? '● Live' : 'Reconnecting…';
+  }
+  if (window.EventSource){
+    var es = new EventSource(API + '/api/stream');
+    es.onopen = function(){ live = true; setConn(); load(); };
+    es.onerror = function(){ live = false; setConn(); };
+    // Any change to the board might be ours: look again.
+    var lastBoard = '';
+    es.addEventListener('board', function(e){
+      if (!current) return;
+      var b = {}; try { b = JSON.parse(e.data); } catch(err){}
+      var where = (b.ready || []).indexOf(current.n) !== -1 ? 'ready' : (b.preparing || []).indexOf(current.n) !== -1 ? 'preparing' : 'off';
+      if (where !== lastBoard){ lastBoard = where; load(); }
+    });
+  }
+  // Fallback, in case the live link is down (e.g. some mobile networks).
+  setInterval(function(){ if (!live && current && lastStatus !== 'collected' && lastStatus !== 'cancelled') load(); setConn(); }, 8000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible'){ load(); if (soundOn) keepAwake(); } });
+
+  if (current) load(); else { $('find').hidden = false; }
+  paintMine();
+})();
+</script>
+</body>
+</html>
