@@ -852,7 +852,7 @@
       </section>
 
       <div class="tele-wrap">
-        <p class="tele-lead">Join our tele channel to stay updated! 🫶🏻</p>
+        <p class="tele-lead">Join our tele channel to stay updated!</p>
         <p class="tele-psst">psst&hellip; there might be a secret discount in there :)</p>
         <a href="https://t.me/gensmatcha" class="co-tele" target="_blank" rel="noopener noreferrer">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -1446,7 +1446,7 @@
       const chosen = chosenMilks();
       if(chosen.some(a=> SOLD_OUT_MILKS.has(a.milk))) return;
       addToCart({ productId: p.id, qty: parseInt(qty.value||'1',10), chosen });
-      btn.textContent = 'Added ✓';
+      btn.textContent = 'Added';
       setTimeout(()=> {
         btn.textContent='Add to cart';
         qty.value = '1';
@@ -1573,7 +1573,7 @@
   // Same idea, but an order is already in the cart holding the next slot, so
   // these count what is left after it rather than including it.
   const HINTS_IN_CART = [
-    "after this one, your next drink's on us! ⭐",
+    "after this one, your next drink's on us!",
     'just one more after this one!!',
     'nice :) 2 more after this one!',
     "that's 2 down! 3 more after this one :)",
@@ -1622,12 +1622,12 @@
         const why = cartHasBundle() && cart.some(x => (productById(x.productId)||{}).noFree)
           ? 'the bundle or Lemon Meringue'
           : cartHasBundle() ? 'a bundle' : 'the Lemon Meringue';
-        $progressHint.innerHTML = '<span class="unlocked">Gen owes you a matcha! ⭐</span> the free cup can\'t go on ' + why + ', add another drink :)';
+        $progressHint.innerHTML = '<span class="unlocked">Gen owes you a matcha!</span> the free cup can\'t go on ' + why + ', add another drink :)';
       } else if(earned >= REWARD_AFTER){
         // Card is full, they just haven't put anything in the cart yet.
         // Pays off "4 to go till we owe you a drink" from earlier on the card.
         // This is the one state where the debt is real: card full, cart empty.
-        $progressHint.innerHTML = '<span class="unlocked">Gen owes you a matcha! ⭐</span> add one and it\'s on us :)';
+        $progressHint.innerHTML = '<span class="unlocked">Gen owes you a matcha!</span> add one and it\'s on us :)';
       } else if(cart.length){
         // An order is being built, so it mustn't be counted twice.
         const left = REWARD_AFTER - earned - 1;
@@ -2022,7 +2022,7 @@
     document.body.classList.add('is-paying');
     requestAnimationFrame(()=> requestAnimationFrame(()=> qrWrap.scrollIntoView({ behavior:'smooth', block:'start' })));
     mfLog('checkout', money(t.total) + ' · ' + cart.reduce((n, x)=> n + x.qty, 0) + ' drink(s)');
-    confirmBtn.textContent = 'Order noted ✓';
+    confirmBtn.textContent = 'Order noted';
     confirmBtn.disabled = true;
 
     stickyProgressState.isInCheckout = true;
@@ -2233,7 +2233,7 @@
   let watching = null;   // { n, k, state }
   const STATE_UI = {
     preparing: { head: "Thanks! We're making your order", pill: 'Preparing', place: 'Collect it at' },
-    ready:     { head: 'Your order is ready! 🎉',          pill: 'Ready ✓',   place: 'Come and collect it at' },
+    ready:     { head: 'Your order is ready!',          pill: 'Ready',   place: 'Come and collect it at' },
     collected: { head: 'Enjoy your drink!',                 pill: 'Collected', place: 'See you at' },
     cancelled: { head: 'This order was cancelled',          pill: 'Cancelled', place: 'Please come and see us at' }
   };
@@ -2266,7 +2266,7 @@
     if(live){
       chip.classList.toggle('is-ready', watching.state === 'ready');
       document.getElementById('myOrderChipText').textContent =
-        'Your order #' + watching.n + ' · ' + (watching.state === 'ready' ? 'Ready ✓' : 'Preparing');
+        'Your order #' + watching.n + ' · ' + (watching.state === 'ready' ? 'Ready' : 'Preparing');
     }
   }
   document.getElementById('myOrderChip').addEventListener('click', ()=>{
@@ -2385,7 +2385,7 @@
       }
       if(!next){
         box.hidden = true;
-        say(list.length ? 'Thanks for coming to Mercury Fest! See you at our shops ⭐' : 'See you soon!');
+        say(list.length ? 'Thanks for coming to Mercury Fest! See you at our shops.' : 'See you soon!');
         if(cdTimer){ clearInterval(cdTimer); cdTimer = null; }
         return;
       }
