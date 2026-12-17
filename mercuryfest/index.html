@@ -380,6 +380,9 @@
     /* While paying, room below the payment box so it can scroll to the top. */
     body.is-paying .wrap{ padding-bottom:70vh; }
     #qrWrap{ scroll-margin-top:12px; }
+    .cart-wait{ margin:0 0 10px; font-size:15px; color:var(--green-deep); }
+    .cart-wait b{ font-weight:700; }
+    .cart-wait[hidden]{ display:none; }
     .need-name{ font-size:13px; color:#B4441C; margin:0 0 6px; }
     .need-name[hidden]{ display:none; }
     /* Payment: two quiet, centred steps in the page's own type */
@@ -747,6 +750,9 @@
 
     /* Plain words, in the page's own type: no pill, no dot. */
     #successOverlay .so-state{ margin:-6px 0 22px; font-size:20px; font-weight:700; color:var(--green-soft); transition:color .35s ease; }
+    #successOverlay .so-queue{ margin:-14px 0 24px; font-size:17px; color:var(--green-deep); }
+    #successOverlay .so-queue b{ font-weight:700; }
+    #successOverlay .so-queue[hidden]{ display:none; }
     #successOverlay.st-ready .so-state{ color:#2E8B57; font-size:22px; }
     #successOverlay.st-ready .so-time{ color:#2E8B57; }
     @media (prefers-reduced-motion:reduce){
@@ -878,6 +884,7 @@
 
       <!-- Live: Preparing -> Ready, right here (no new page) -->
       <p class="so-state" id="soState" role="status" aria-live="polite"><span id="soStateText">Preparing</span></p>
+      <p class="so-queue" id="soQueue" hidden></p>
 
       <p class="so-label" id="soPlaceLabel">Collect it at</p>
       <p class="so-place">
@@ -985,6 +992,7 @@
           <input type="text" id="teleHandle" placeholder="@yourhandle or your name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         </div>
 
+        <p class="cart-wait" id="cartWait" hidden></p>
         <p class="need-name" id="needName">Add your Telegram handle or name above to check out.</p>
         <div class="btn-group">
           <button id="confirmBtn">Check out</button>
@@ -2248,6 +2256,7 @@
       // Closed the box with Done? Bring it back for the good news.
       if(successOverlay.getAttribute('aria-hidden') === 'true') showSuccess(watching.n, '', '', watching.n, true);
     }
+    if(st !== 'preparing'){ const q = document.getElementById('soQueue'); if(q) q.hidden = true; }
     if(st === 'collected' || st === 'cancelled') stopWatching();
     updateChip();
   }
@@ -2267,12 +2276,21 @@
   document.getElementById('myOrderChip').addEventListener('click', ()=>{
     if(watching) showSuccess(watching.n, '', '', watching.n, true);
   });
+  // "3 cups ahead of you · about 6 min", from the server's live queue.
+  function updateQueue(d){
+    const el = document.getElementById('soQueue');
+    if(!el) return;
+    if(!d || d.status !== 'preparing' || d.cupsAhead == null){ el.hidden = true; return; }
+    const ahead = d.cupsAhead === 0 ? "You're next" : d.cupsAhead + (d.cupsAhead === 1 ? ' cup' : ' cups') + ' ahead of you';
+    el.innerHTML = ahead + ' · about <b>' + d.waitMin + ' min</b>';
+    el.hidden = false;
+  }
   async function checkOrder(){
     if(!watching) return;
     try {
       const r = await fetch(API + '/api/orders/' + watching.n + '?t=' + Date.now(), { cache:'no-store' });
       const d = await r.json();
-      if(d && d.ok) setOrderState(d.status);
+      if(d && d.ok){ setOrderState(d.status); updateQueue(d); }
     } catch(e){}
   }
   let watchTimer = null;
@@ -2282,14 +2300,27 @@
     clearInterval(watchTimer);
     // The live link (below) normally tells us first; this is the safety net.
     watchTimer = setInterval(checkOrder, 8000);
+    checkOrder();   // cups ahead + estimate straight away
   }
   function stopWatching(){ clearInterval(watchTimer); watchTimer = null; }
   // Called by the live link with every change to the counter board.
+  let queueCheckT = null;
   window.mfOnBoard = function(b){
+    // The current wait, shown in the cart before they order.
+    const cw = document.getElementById('cartWait');
+    if(cw && b.waitMin != null){
+      cw.innerHTML = b.queueCups ? 'Current wait: about <b>' + b.waitMin + ' min</b> (' + b.queueCups + (b.queueCups === 1 ? ' cup' : ' cups') + ' in the queue)'
+                                 : 'No queue right now: about <b>' + b.waitMin + ' min</b>';
+      cw.hidden = false;
+    }
     if(!watching || !watchTimer) return;
     const n = watching.n;
     if((b.ready || []).indexOf(n) !== -1) setOrderState('ready');
-    else if((b.preparing || []).indexOf(n) !== -1) setOrderState('preparing');
+    else if((b.preparing || []).indexOf(n) !== -1){
+      setOrderState('preparing');
+      // the queue moved: refresh "cups ahead" (at most once a second)
+      clearTimeout(queueCheckT); queueCheckT = setTimeout(checkOrder, 800);
+    }
     else checkOrder();   // gone from the board: collected or cancelled
   };
 
@@ -2587,6 +2618,7 @@
             watchOrder(last.n, last.k);
             showSuccess(last.n, '', '', last.n, true);
             setOrderState(d.status);
+            updateQueue(d);
           }
         } catch(e){}
       })();
