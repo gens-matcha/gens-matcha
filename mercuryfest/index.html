@@ -379,26 +379,29 @@
     #myOrderChip.is-ready{ background:#2E8B57; border-color:#2E8B57; }
     .need-name{ font-size:13px; color:#B4441C; margin:0 0 6px; }
     .need-name[hidden]{ display:none; }
-    .pay-warn{ background:#FFF4E5; border:1px solid #F5C98B; color:#8A4B00; border-radius:10px; padding:9px 12px; font-size:14px; font-weight:700; margin:0 0 14px; }
-    .pay-step{ display:flex; gap:12px; text-align:left; padding:14px 0; border-top:1px dashed var(--line); }
-    .pay-step:first-of-type{ border-top:0; padding-top:0; }
-    .pay-n{ flex:0 0 30px; height:30px; border-radius:50%; background:var(--green-deep); color:var(--cream);
-      display:flex; align-items:center; justify-content:center; font-weight:700; }
-    .pay-body{ flex:1; min-width:0; }
-    .pay-title{ font-weight:700; font-size:16px; color:var(--green-deep); margin:3px 0 4px; }
-    .pay-title b{ font-size:19px; }
-    .pay-body .hint{ color:var(--green-soft); font-size:13px; margin:0 0 10px; }
-    .pay-body img{ display:block; max-width:230px; width:100%; border-radius:10px; border:1px solid var(--line); margin:12px 0 0; background:#fff; }
+    /* Payment: two quiet, centred steps in the page's own type */
+    .pay-step{ text-align:center; padding:4px 0 20px; }
+    .pay-step + .pay-step{ border-top:1px solid var(--line); padding-top:20px; padding-bottom:0; }
+    .pay-kicker{ margin:0 0 4px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--green-soft); }
+    .pay-title{ margin:0 0 6px; font-size:18px; font-weight:700; color:var(--green-deep); }
+    .pay-note{ margin:0 0 14px; font-size:14px; color:var(--green-soft); }
+    .pay-note:empty{ display:none; }
+    .pay-step img{ display:block; width:100%; max-width:220px; margin:12px auto 10px; border:1px solid var(--line); border-radius:3px; background:#fff; }
+    .pay-ref{ margin:0; font-size:14px; color:var(--green-soft); }
+    .pay-ref b{ color:var(--green-deep); letter-spacing:.04em; margin:0 4px; }
+    .pay-copy{ appearance:none; border:0; background:none; padding:0; font:inherit; font-size:13px; font-weight:700;
+      color:var(--green-deep); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
     .proof-btn{ display:block; text-align:center; cursor:pointer; background:var(--green-deep); color:var(--cream);
-      border-radius:10px; padding:14px; font-weight:700; font-size:16px; }
+      border:1px solid var(--green-deep); border-radius:3px; padding:14px 20px; font-weight:700; font-size:16px; transition:background .15s ease; }
+    .proof-btn:hover{ background:#0F4E60; }
     .proof-btn.busy{ opacity:.6; pointer-events:none; }
     .visually-hidden{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-    .retry-btn{ display:block; width:100%; margin-top:10px; padding:12px; border-radius:10px; border:1px solid var(--green-deep);
+    .retry-btn{ display:block; width:100%; margin-top:10px; padding:12px; border-radius:3px; border:1px solid var(--green-deep);
       background:#fff; color:var(--green-deep); font:inherit; font-weight:700; cursor:pointer; }
     .retry-btn[hidden]{ display:none; }
     .send-status{ margin-top:10px; font-size:14px; }
     .send-status:empty{ display:none; }
-    .send-status.is-error{ background:#FDECEA; border:1px solid #F3B8B0; color:#A12A1C; border-radius:10px; padding:10px 12px; font-weight:700; }
+    .send-status.is-error{ color:#A12A1C; font-weight:700; }
     .send-status.is-busy{ color:var(--green-deep); font-weight:700; }
     .copyBtn{ background:var(--green-deep); color:var(--cream); border:0; border-radius:6px; padding:5px 10px; font-family:inherit; font-weight:700; font-size:12px; }
 
@@ -987,32 +990,22 @@
 
         <!-- QR + Proof upload -->
         <div class="qrWrap" id="qrWrap">
-          <p class="pay-warn">Your order isn't placed yet. Finish both steps below.</p>
-
           <div class="pay-step">
-            <span class="pay-n">1</span>
-            <div class="pay-body">
-              <div class="pay-title">Pay <b id="payAmount">$0.00</b> with PayNow</div>
-              <p class="hint">Scan or save the QR. Add this reference if your bank asks:</p>
-              <div class="orderRefBlock">
-                <span id="orderRef">—</span>
-                <button id="copyRef" class="copyBtn">Copy</button>
-              </div>
-              <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
-            </div>
+            <p class="pay-kicker">Step 1 of 2</p>
+            <p class="pay-title">Pay <span id="payAmount">$0.00</span> with PayNow</p>
+            <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
+            <p class="pay-ref">Reference <b id="orderRef">—</b> <button id="copyRef" class="pay-copy" type="button">Copy</button></p>
           </div>
 
           <div class="pay-step">
-            <span class="pay-n">2</span>
-            <div class="pay-body">
-              <div class="pay-title">Send us your payment screenshot</div>
-              <p class="hint">Your order is sent as soon as you pick it.</p>
-              <label class="proof-btn" for="paymentProof" id="proofBtn">📎 Choose payment screenshot</label>
-              <input type="file" id="paymentProof" name="proof" accept="image/*" class="visually-hidden">
-              <div id="proofPreview" class="small muted" style="margin-top:8px"></div>
-              <button id="submitProofBtn" class="retry-btn" hidden>Try sending again</button>
-              <div id="submitStatus" class="send-status" role="status" aria-live="polite"></div>
-            </div>
+            <p class="pay-kicker">Step 2 of 2</p>
+            <p class="pay-title">Send your payment screenshot</p>
+            <p class="pay-note">Your order is only placed once this is sent.</p>
+            <label class="proof-btn" for="paymentProof" id="proofBtn">Upload screenshot</label>
+            <input type="file" id="paymentProof" name="proof" accept="image/*" class="visually-hidden">
+            <div id="proofPreview" class="pay-note" style="margin-top:8px"></div>
+            <button id="submitProofBtn" class="retry-btn" hidden>Try sending again</button>
+            <div id="submitStatus" class="send-status" role="status" aria-live="polite"></div>
           </div>
         </div>
       </aside>
