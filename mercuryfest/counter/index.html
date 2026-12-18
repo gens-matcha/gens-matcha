@@ -17,6 +17,7 @@
   <meta name="apple-mobile-web-app-title" content="Collection" />
   <link rel="apple-touch-icon" href="/img/star.png" />
   <meta name="robots" content="noindex" />
+  <script src="/mercuryfest/mf-api.js"></script>
 
   <style>
     @font-face{
@@ -204,14 +205,15 @@
 (function(){
   'use strict';
 
-  /* ---- Paste the Mercury Fest script's /exec URL here (mercuryfest-code.gs) ----
-     The same link goes in MF_SCRIPT_URL at the top of mercuryfest/index.html.
-     ?action=counter answers with today's orders: { ok, preparing, ready }.
-     An order is "preparing" until its Done box is ticked in the Orders tab. */
-  var SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbz55iqJRwAESzehIdPdpMGnHiT2svGV0HbJ1D8aFEoJAyR_JdYmvB8dSq-KIr3S4WWZ/exec';
-  var COUNTER_URL = SCRIPT_URL + '?action=counter';
+  /* ---- The event's server on Railway (address in mercuryfest/mf-api.js) ----
+     /api/board answers { ok, preparing, ready }. Staff move an order from
+     Preparing to Ready (and then Collected) on the server's /staff screen.
+     /api/stream pushes each change the moment it happens; the poll below is
+     only a fallback in case that live link drops. */
+  var API         = window.MF_API;
+  var COUNTER_URL = API + '/api/board';
 
-  var POLL_MS      = 5000;              // how often we ask the sheet
+  var POLL_MS      = 10000;             // fallback check, if the live link is down
   var HOLD_MS      = 10 * 60 * 1000;    // a ready number stays up this long
   var STALE_MS     = 45 * 1000;         // no answer for this long = say so
   var SEEN_KEY     = 'gm_counter_ready_seen_mercuryfest';
@@ -278,23 +280,17 @@
 
   // Three rising notes, short and soft enough to live under shop noise
   // without becoming a fire alarm. Used whenever there is no custom file.
+  // Only ever the star sound (img/ready.mp3). If it hasn't decoded yet, play
+  // the same file through a plain audio element instead.
+  var fallbackAudio = null;
   function playBuiltIn(){
-    var t0 = actx.currentTime;
-    [1046.5, 1318.5, 1568.0].forEach(function(freq, i){
-      var at   = t0 + i * 0.09;
-      var osc  = actx.createOscillator();
-      var gain = actx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.28 * SOUND_VOLUME, at + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
-      osc.connect(gain).connect(actx.destination);
-      osc.start(at);
-      osc.stop(at + 0.45);
-    });
+    try {
+      fallbackAudio = fallbackAudio || new Audio(SOUND_URL);
+      fallbackAudio.volume = SOUND_VOLUME;
+      fallbackAudio.currentTime = 0;
+      fallbackAudio.play().catch(function(){});
+    } catch(e){}
   }
-
   function chime(){
     if (!actx) return;
     if (actx.state === 'suspended') actx.resume();
@@ -459,19 +455,35 @@
 
   async function tick(){
     try {
-      var res  = await fetch(COUNTER_URL + '&t=' + Date.now(), { cache:'no-store' });
-      var data = await res.json();
-      if (data && data.ok){
-        render(data.preparing || [], holdReady(data.ready || []));
-        lastOk = Date.now();
-        // One chime per poll, however many numbers turned ready at once.
-        if (soundArmed && freshlyReady.length) chime();
-        soundArmed = true;
-      }
+      var res  = await fetch(COUNTER_URL + '?t=' + Date.now(), { cache:'no-store' });
+      show(await res.json());
     } catch(e){
       // Leave the last good board up; a blank screen would read as "all done".
     }
     setStatus();
+  }
+
+  function show(data){
+    if (!(data && data.ok)) return;
+    render(data.preparing || [], holdReady(data.ready || []));
+    lastOk = Date.now();
+    // One chime per update, however many numbers turned ready at once.
+    if (soundArmed && freshlyReady.length) chime();
+    soundArmed = true;
+  }
+
+  // Live: the server sends the board the moment staff tap Ready.
+  var live = false;
+  if (window.EventSource){
+    var es = new EventSource(API + '/api/stream');
+    es.onopen  = function(){ live = true; };
+    es.onerror = function(){ live = false; };
+    es.addEventListener('board', function(e){
+      try { show(JSON.parse(e.data)); } catch(err){}
+      setStatus();
+    });
+    // A live link with nothing to say still counts as up to date.
+    setInterval(function(){ if (live){ lastOk = Date.now(); setStatus(); } }, 15000);
   }
 
   // Tablets sleep. Ask them not to, and ask again when they wake.

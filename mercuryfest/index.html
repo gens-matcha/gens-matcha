@@ -9,33 +9,26 @@
        Script + spreadsheet (mercuryfest-code.gs). The shop pages, outlets.js
        and the main code.gs don't know it exists. Delete mercuryfest/ after.
 
-       Built from punggol/index.html with: Natura's blue, event prices and
-       menu, no loyalty card, no pickup time (an order number shows on the
-       counter board at mercuryfest/counter/ instead), its own closed screen.
+       Built from punggol/index.html with: Natura's blue, no loyalty card, no
+       pickup time (an order number shows on the counter board at
+       mercuryfest/counter/, and live on the confirmation box), its own closed screen.
 
-       The event script's /exec link goes in TWO places:
-         - MF_SCRIPT_URL just below
-         - COUNTER_URL in mercuryfest/counter/index.html
+       No Google Sheet: orders, the menu, prices, sold-out and open/closed all
+       live on the event's own server on Railway (repo IvanISK/gens-matcha-mercuryfest).
+       Staff change them on its /staff screen; nothing here needs editing.
+
+       The server's address goes in mercuryfest/mf-api.js (one place, used by
+       this page, the counter board and the order status page).
        ========================================================================== -->
-  <script>window.MF_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz55iqJRwAESzehIdPdpMGnHiT2svGV0HbJ1D8aFEoJAyR_JdYmvB8dSq-KIr3S4WWZ/exec';</script>
+  <script src="/mercuryfest/mf-api.js"></script>
 
-  <!-- Ask the sheet for open/closed straight away, while the rest of the page
-       is still loading, instead of only once it has finished. The code at the
-       bottom of the page picks up this answer (GM_EARLY) and only retries if
-       it failed. Keep URL the same as GM.SCRIPT_URL in outlets.js; if they
-       ever differ, the early answer is ignored and the page asks as before. -->
-  <link rel="preconnect" href="https://script.google.com" crossorigin>
-  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <!-- Ask the server for the menu and open/closed straight away, while the
+       rest of the page is still loading. The code at the bottom of the page
+       picks up this answer (GM_EARLY) and only retries if it failed. -->
   <script>
   (function(){
-    var URL = window.MF_SCRIPT_URL;
+    var URL = window.MF_API + '/api/status';
     window.GM_EARLY = null;
-    // Came from the picker's Enter button with a status from the last minute:
-    // the page will use that and needs no request at all.
-    try {
-      var h = JSON.parse(sessionStorage.getItem('gm_status_handoff_v1') || 'null');
-      if (h && h.st && (Date.now() - h.at) < 60000) return;
-    } catch(e){}
     if (!window.fetch) return;
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
@@ -379,6 +372,44 @@
       border:1px solid var(--green-deep); border-radius:999px; padding:7px 12px;
       font-weight:700; font-size:14px; color:var(--green-deep);
     }
+    #myOrderChip{ position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:9000;
+      padding:14px 22px; border:1px solid var(--green-deep); border-radius:3px; cursor:pointer;
+      background:var(--green-deep); color:var(--cream); font:inherit; font-weight:700; font-size:16px; white-space:nowrap; }
+    #myOrderChip[hidden]{ display:none; }
+    #myOrderChip.is-ready{ background:#2E8B57; border-color:#2E8B57; }
+    /* While paying, room below the payment box so it can scroll to the top. */
+    body.is-paying .wrap{ padding-bottom:70vh; }
+    #qrWrap{ scroll-margin-top:12px; }
+    .cart-wait{ margin:0 0 10px; font-size:15px; color:var(--green-deep); }
+    .cart-wait b{ font-weight:700; }
+    .cart-wait[hidden]{ display:none; }
+    .need-name{ font-size:13px; color:#B4441C; margin:0 0 6px; }
+    .need-name[hidden]{ display:none; }
+    /* Payment: two quiet, centred steps in the page's own type */
+    .pay-step{ text-align:center; padding:6px 0 24px; }
+    .pay-step + .pay-step{ border-top:2px solid var(--green-deep); padding-top:26px; padding-bottom:4px; }
+    .pay-title{ margin:0 0 8px; font-size:24px; line-height:1.25; font-weight:700; color:var(--brown); }
+    .pay-num{ color:var(--green-deep); }
+    .pay-title #payAmount{ color:var(--green-deep); }
+    .pay-note{ margin:0 0 14px; font-size:14px; color:var(--green-soft); }
+    .pay-note:empty{ display:none; }
+    .pay-step img{ display:block; width:100%; max-width:220px; margin:12px auto 10px; border:1px solid var(--line); border-radius:3px; background:#fff; }
+    .pay-ref{ margin:0; font-size:14px; color:var(--green-soft); }
+    .pay-ref b{ color:var(--green-deep); letter-spacing:.04em; margin:0 4px; }
+    .pay-copy{ appearance:none; border:0; background:none; padding:0; font:inherit; font-size:13px; font-weight:700;
+      color:var(--green-deep); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+    .proof-btn{ display:block; text-align:center; cursor:pointer; background:var(--green-deep); color:var(--cream);
+      border:1px solid var(--green-deep); border-radius:3px; padding:17px 20px; font-weight:700; font-size:18px; transition:background .15s ease; }
+    .proof-btn:hover{ background:#0F4E60; }
+    .proof-btn.busy{ opacity:.6; pointer-events:none; }
+    .visually-hidden{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    .retry-btn{ display:block; width:100%; margin-top:10px; padding:12px; border-radius:3px; border:1px solid var(--green-deep);
+      background:#fff; color:var(--green-deep); font:inherit; font-weight:700; cursor:pointer; }
+    .retry-btn[hidden]{ display:none; }
+    .send-status{ margin-top:10px; font-size:14px; }
+    .send-status:empty{ display:none; }
+    .send-status.is-error{ color:#A12A1C; font-weight:700; }
+    .send-status.is-busy{ color:var(--green-deep); font-weight:700; }
     .copyBtn{ background:var(--green-deep); color:var(--cream); border:0; border-radius:6px; padding:5px 10px; font-family:inherit; font-weight:700; font-size:12px; }
 
     /* Recommended hand-drawn star */
@@ -669,10 +700,10 @@
     #successOverlay .so-head{ font-size:22px; line-height:1.3; font-weight:700; color:var(--green-deep); margin:0 0 22px; }
     #successOverlay .so-rule{ height:1px; background:var(--line); border:0; margin:0 0 20px; }
     #successOverlay .so-label{ font-size:14px; color:var(--green-soft); margin:0 0 4px; }
-    #successOverlay .so-time{ font-size:38px; line-height:1.1; font-weight:700; color:var(--green-deep); letter-spacing:-.01em; margin:0 0 18px; }
+    #successOverlay .so-time{ font-size:56px; line-height:1.1; font-weight:700; color:var(--green-deep); letter-spacing:-.01em; margin:0 0 18px; }
     /* block-level flex, not inline-flex -- inline-flex let the ref pill sit beside it */
     #successOverlay .so-place{ display:flex; align-items:center; justify-content:center; gap:8px;
-      font-size:24px; line-height:1.2; font-weight:700; color:var(--brown); margin:0 0 22px; }
+      font-size:24px; line-height:1.2; font-weight:700; color:var(--brown); margin:0 0 26px; }
     #successOverlay .so-place svg{ width:19px; height:19px; color:var(--green-soft); flex:none; }
 
     #successOverlay .so-ref{ display:inline-flex; align-items:center; gap:10px; background:#fff;
@@ -701,6 +732,32 @@
       cursor:pointer; transition:background .15s ease; }
     #successOverlay .so-done:hover{ background:#0F4E60; border-color:#0F4E60; }
     #successOverlay .so-done:focus{ outline:none; }
+
+    /* ---- Live order state, inside this same box ----
+       Preparing: the three stars hop in turn, like a loader.
+       Ready: they stop loading and cheer; the pill turns green. */
+    #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat{
+      width:34px; height:34px; opacity:.35; animation:soLoad 1.2s ease-in-out infinite; }
+    #successOverlay.st-prep .so-sat.a{ animation-delay:0s; }
+    #successOverlay.st-prep .so-hero{ animation-delay:.2s; }
+    #successOverlay.st-prep .so-sat.b{ animation-delay:.4s; animation-duration:1.2s; }
+    @keyframes soLoad{
+      0%,70%,100%{ opacity:.35; transform:translateY(0) rotate(0deg) scale(.9); }
+      30%        { opacity:1;   transform:translateY(-10px) rotate(14deg) scale(1.08); }
+    }
+    #successOverlay.st-ready .so-stars{ animation:soPop .35s ease-out both; }
+    @keyframes soPop{ from{ transform:scale(.85); opacity:.4; } to{ transform:scale(1); opacity:1; } }
+
+    /* Plain words, in the page's own type: no pill, no dot. */
+    #successOverlay .so-state{ margin:-6px 0 22px; font-size:20px; font-weight:700; color:var(--green-soft); transition:color .35s ease; }
+    #successOverlay .so-queue{ margin:-14px 0 24px; font-size:17px; color:var(--green-deep); }
+    #successOverlay .so-queue b{ font-weight:700; }
+    #successOverlay .so-queue[hidden]{ display:none; }
+    #successOverlay.st-ready .so-state{ color:#2E8B57; font-size:22px; }
+    #successOverlay.st-ready .so-time{ color:#2E8B57; }
+    @media (prefers-reduced-motion:reduce){
+      #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat{ animation:none; opacity:1; }
+    }
     #successOverlay .so-done:focus-visible{ outline:2px solid var(--brown); outline-offset:2px; }
 
     @media (max-width:600px){
@@ -818,14 +875,18 @@
         <img class="so-sat b" src="../../img/star-loading-3.png" alt="">
       </div>
 
-      <p class="so-head" id="soHead">Your order is on its way</p>
+      <p class="so-head" id="soHead">Thanks! We're making your order</p>
 
       <hr class="so-rule">
 
       <p class="so-label">Your order number</p>
       <p class="so-time" id="soTime">&mdash;</p>
 
-      <p class="so-label">Watch for it on the screen at</p>
+      <!-- Live: Preparing -> Ready, right here (no new page) -->
+      <p class="so-state" id="soState" role="status" aria-live="polite"><span id="soStateText">Preparing</span></p>
+      <p class="so-queue" id="soQueue" hidden></p>
+
+      <p class="so-label" id="soPlaceLabel">Collect it at</p>
       <p class="so-place">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
         <span id="soPlace">&mdash;</span>
@@ -840,14 +901,13 @@
 
       <p class="so-stamp" id="soStamp" hidden></p>
 
-      <div class="so-note">
-        <p class="so-note-title">Your order number is a real star</p>
-        <p class="so-note-body">Look up <b id="soStarName">&mdash;</b> to find yours in the sky.</p>
-      </div>
 
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
   </div>
+
+  <!-- After Done: a way back to the order while it's still on the go -->
+  <button type="button" id="myOrderChip" hidden><span id="myOrderChipText">Your order</span></button>
 
   <div class="bg-confetti" aria-hidden="true"></div>
   <div class="wrap">
@@ -932,6 +992,8 @@
           <input type="text" id="teleHandle" placeholder="@yourhandle or your name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         </div>
 
+        <p class="cart-wait" id="cartWait" hidden></p>
+        <p class="need-name" id="needName">Add your Telegram handle or name above to check out.</p>
         <div class="btn-group">
           <button id="confirmBtn">Check out</button>
           <button id="clearBtn">Clear cart</button>
@@ -939,29 +1001,20 @@
 
         <!-- QR + Proof upload -->
         <div class="qrWrap" id="qrWrap">
-          <div class="qrHeader">
-            <div class="title">PayNow to complete order</div>
-            <p class="hint">Enter this reference in your banking app:</p>
-            <div class="orderRefBlock">
-              <span id="orderRef">—</span>
-              <button id="copyRef" class="copyBtn">Copy</button>
-            </div>
+          <div class="pay-step">
+            <p class="pay-title"><span class="pay-num">1.</span> Pay <span id="payAmount">$0.00</span> with PayNow</p>
+            <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
+            <p class="pay-ref">Reference <b id="orderRef">—</b> <button id="copyRef" class="pay-copy" type="button">Copy</button></p>
           </div>
 
-          <img id="paynowQR" src="../../img/paynow-qr-uen.webp" alt="PayNow QR">
-
-          <p class="small muted" style="margin:12px 0">
-            Scan the QR, pay the exact amount shown, and include the reference above.
-          </p>
-
-          <div class="teleGroup" style="text-align:left; margin-bottom:0">
-            <label class="teleLabel" for="paymentProof">Upload payment proof</label>
-            <input type="file" id="paymentProof" name="proof" accept="image/*">
-            <div id="proofPreview" class="small muted" style="margin-top:8px"></div>
-            <div class="row" style="margin-top:14px; flex-wrap:wrap">
-              <button id="submitProofBtn" disabled>Submit proof</button>
-              <span id="submitStatus" class="small"></span>
-            </div>
+          <div class="pay-step">
+            <p class="pay-title"><span class="pay-num">2.</span> Send your payment screenshot</p>
+            <p class="pay-note">Your order is only placed once this is sent.</p>
+            <label class="proof-btn" for="paymentProof" id="proofBtn">Upload screenshot</label>
+            <input type="file" id="paymentProof" name="proof" accept="image/*" class="visually-hidden">
+            <div id="proofPreview" class="pay-note" style="margin-top:8px"></div>
+            <button id="submitProofBtn" class="retry-btn" hidden>Try sending again</button>
+            <div id="submitStatus" class="send-status" role="status" aria-live="polite"></div>
           </div>
         </div>
       </aside>
@@ -977,13 +1030,13 @@
        loyalty:  false = no "every 6th order" card, prompt or free cup */
   GM.OUTLETS.mercuryfest = {
     id: 'mercuryfest', name: 'Mercury Fest', path: 'mercuryfest/',
-    address: 'Mercury Fest',              // TODO: venue and address
-    pickup: "the Gen's Matcha cart",
+    address: 'Mercury Fest · Booth A4',   // the booth also comes from the server
+    pickup: 'Booth A4',
     star: 'Star-Punggol.webp', short: 'Mercury Fest',
     popup: true, numbered: true, loyalty: false,
     specialTitle: 'Mercury Fest Specials'
   };
-  // The event script answers { ok, outlets:{ mercuryfest:{ open, dates, soldOut, soldOutMilks } } }.
+  // The server answers { ok, menu, place, outlets:{ mercuryfest:{ open, dates, soldOut, soldOutMilks } } }.
   GM.normalizeStatus = function(s){
     function arr(v){ return Array.isArray(v) ? v : []; }
     var o = (s && s.outlets && s.outlets.mercuryfest) || {};
@@ -992,12 +1045,48 @@
   };
   </script>
   <script>
+  (async function(){
   // ============= OUTLET =============
   const OUTLET_ID = 'mercuryfest';
   const OUTLET = GM.OUTLETS[OUTLET_ID];
 
   // ============= CONFIG =============
-  const APPS_SCRIPT_URL = window.MF_SCRIPT_URL;   // the event's own script (top of this page)
+  const API = window.MF_API;   // the event's server on Railway (mercuryfest/mf-api.js)
+  const APPS_SCRIPT_URL = API + '/api/status';   // only the loyalty lookup used this; it's off here
+
+  /* ---- Ask the server first: the menu itself now comes from it ----
+     The request sent from the top of the page counts as the first attempt.
+     ok:false or no answer = ask again; after every attempt fails the page
+     shows its closed screen, as before. */
+  function mfSleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  async function mfStatusOnce(ms){
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+    try {
+      const res = await fetch(API + '/api/status?t=' + Date.now(),
+        ctrl ? { method:'GET', cache:'no-store', signal: ctrl.signal } : { method:'GET', cache:'no-store' });
+      return await res.json();
+    } finally { if(timer) clearTimeout(timer); }
+  }
+  async function mfGetStatus(){
+    var ATTEMPTS = [ { timeout: 6000, wait: 0 }, { timeout: 5000, wait: 400 }, { timeout: 5000, wait: 900 }, { timeout: 5000, wait: 1500 } ];
+    var started = Date.now(), first = 0;
+    var early = window.GM_EARLY; window.GM_EARLY = null;
+    if (early && early.promise){
+      started = early.at; first = 1;
+      try { var d0 = await early.promise; if (d0 && d0.ok === true) return d0; } catch(e){}
+    }
+    for (var i = first; i < ATTEMPTS.length; i++){
+      if (ATTEMPTS[i].wait) await mfSleep(ATTEMPTS[i].wait);
+      var left = 16000 - (Date.now() - started);
+      if (left <= 0) break;
+      try { var d = await mfStatusOnce(Math.min(ATTEMPTS[i].timeout, left)); if (d && d.ok === true) return d; } catch(e){}
+    }
+    return null;
+  }
+  const BOOT = await mfGetStatus();
+  window.MF_CLOSED_MSG = (BOOT && BOOT.closedMessage) || '';
+  if (BOOT && BOOT.place){ OUTLET.pickup = BOOT.place; OUTLET.address = 'Mercury Fest · ' + BOOT.place; }
 
   // The loyalty rule, in one place. REWARD_AFTER completed orders earns a free
   // drink on the next one, so the card has REWARD_AFTER + 1 slots.
@@ -1040,7 +1129,14 @@
     // Mercury Fest special. Picture is a stand-in until the real photo is ready.
     { id: 'strawberry-shortcake', outlets: ['mercuryfest'], title: 'Strawberry Shortcake Matcha', noFree: true, img: '../../img/matcha-latte.webp', basePrice: 10.0, desc: 'Strawberry shortcake in a cup: sweet strawberry, soft cream and matcha.', milk: true, category: 'special' }
   ];
-  const products = ALL_PRODUCTS
+  // The live menu (names, prices, photos, order) is the server's. The list
+  // above is only a fallback for when the server can't be reached, and then
+  // the closed screen is up anyway.
+  const SERVER_MENU = (BOOT && Array.isArray(BOOT.menu)) ? BOOT.menu.map(m => ({
+    id: m.id, title: m.title, img: m.img, img2: m.img2 || undefined, sticker: m.sticker || undefined,
+    basePrice: Number(m.price), desc: m.desc || '', milk: !!m.milk, category: m.category, noFree: true
+  })) : null;
+  const products = (SERVER_MENU || ALL_PRODUCTS)
     .filter(p => !p.outlets || p.outlets.indexOf(OUTLET_ID) !== -1)
     .map(p => (p.at && p.at[OUTLET_ID]) ? Object.assign({}, p, p.at[OUTLET_ID]) : p);
   const productById = id => products.find(x => x.id === id);
@@ -1353,7 +1449,7 @@
       const chosen = chosenMilks();
       if(chosen.some(a=> SOLD_OUT_MILKS.has(a.milk))) return;
       addToCart({ productId: p.id, qty: parseInt(qty.value||'1',10), chosen });
-      btn.textContent = 'Added ✓';
+      btn.textContent = 'Added';
       setTimeout(()=> {
         btn.textContent='Add to cart';
         qty.value = '1';
@@ -1566,6 +1662,7 @@
   }
 
   function renderCart(){
+    try { setCheckoutDisabled(); } catch(e){}   // keeps the 'add your name' hint in step with the cart
     const totalItems = cart.reduce((sum, it) => sum + it.qty, 0);
     $count.textContent = totalItems;
 
@@ -1874,10 +1971,30 @@
   function setCheckoutDisabled(){
     const hasTelegram = teleInput.value.trim() !== '';
     confirmBtn.disabled = !hasTelegram;
+    const nn = document.getElementById('needName');
+    if(nn) nn.hidden = hasTelegram || cart.length === 0;
   }
   setCheckoutDisabled();
 
   let pendingOrder = null;
+  let sentOk = false;
+
+  // Small notes to the server's activity log (see the staff screen's Help tab).
+  function mfLog(kind, detail){
+    try {
+      const body = JSON.stringify({ kind, detail: String(detail || '').slice(0, 280),
+        ref: pendingOrder ? pendingOrder.order_id : '', name: (teleInput && teleInput.value || '').trim() });
+      if(!(navigator.sendBeacon && navigator.sendBeacon(API + '/api/log', body))){
+        fetch(API + '/api/log', { method:'POST', body, keepalive:true, headers:{ 'Content-Type':'text/plain' } }).catch(()=>{});
+      }
+    } catch(e){}
+  }
+  window.addEventListener('error', e => mfLog('jserror', (e.message || 'error') + ' @' + (e.lineno || '')));
+  // Leaving after checkout but before the order went through: ask first, and note it.
+  window.addEventListener('beforeunload', e => {
+    if(pendingOrder && !sentOk){ e.preventDefault(); e.returnValue = ''; }
+  });
+  window.addEventListener('pagehide', () => { if(pendingOrder && !sentOk) mfLog('leftpage', 'left after checkout, order not sent'); });
 
   confirmBtn.addEventListener('click', ()=>{
     if(cart.length===0){ alert('Cart is empty.'); return; }
@@ -1885,6 +2002,9 @@
     const orderId = 'HR-' + String(Math.floor(Math.random() * 9110) + 1).padStart(4, '0');
     pendingOrder = {
       order_id: orderId,
+      // Lets the server spot a resend of this same order (a retry after a
+      // dropped connection) and answer it without making a second order.
+      client_ref: orderId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
       telegram: teleInput.value.trim(),
       subtotal: t.sub,
       discount: t.discount,
@@ -1898,8 +2018,14 @@
     };
 
     orderRefEl.textContent = orderId;
+    document.getElementById('payAmount').textContent = money(t.total);
+    sentOk = false;
     qrWrap.style.display = 'block';
-    confirmBtn.textContent = 'Order noted ✓';
+    // Take them straight to it: the payment box at the top of the screen.
+    document.body.classList.add('is-paying');
+    requestAnimationFrame(()=> requestAnimationFrame(()=> qrWrap.scrollIntoView({ behavior:'smooth', block:'start' })));
+    mfLog('checkout', money(t.total) + ' · ' + cart.reduce((n, x)=> n + x.qty, 0) + ' drink(s)');
+    confirmBtn.textContent = 'Order noted';
     confirmBtn.disabled = true;
 
     stickyProgressState.isInCheckout = true;
@@ -1911,10 +2037,10 @@
   });
 
   clearBtn.addEventListener('click', ()=>{
-    cart = []; saveCart(cart); renderCart(); qrWrap.style.display='none';
+    cart = []; saveCart(cart); renderCart(); qrWrap.style.display='none'; document.body.classList.remove('is-paying');
     confirmBtn.textContent='Check out'; setCheckoutDisabled();
     pendingOrder = null;
-    submitBtn.disabled = true; proofInput.value = ''; proofPreview.textContent = ''; submitStatus.textContent='';
+    submitBtn.hidden = true; proofInput.value = ''; proofPreview.textContent = ''; setSendStatus('');
 
     stickyProgressState.isInCheckout = false;
     stickyProgressState.hasReachedThreshold = false;
@@ -1924,10 +2050,9 @@
 
   proofInput.addEventListener('change', ()=>{
     const f = proofInput.files[0];
-    proofPreview.textContent = f ? `Selected: ${f.name}` : '';
-    submitBtn.disabled = !f;
-    // Start shrinking it now, while they look over the order, so Submit is quick.
+    proofPreview.textContent = f ? `Screenshot: ${f.name}` : '';
     proofPrep = f ? { file: f, data: proofDataUrl(f) } : null;
+    if(f) sendOrder();   // picking it is the send
   });
   let proofPrep = null;
 
@@ -1983,104 +2108,228 @@
 
   async function uploadOrderWithProof(order, file){
     const base64 = (proofPrep && proofPrep.file === file) ? await proofPrep.data : await proofDataUrl(file);
+    // Prices aren't sent: the server works out the total from its own menu.
     const payload = {
-      action: 'submit_order',
-      outlet: OUTLET_ID,          // which Orders tab this goes into
-      order_id: order.order_id,
-      telegram: order.telegram,
-      pickup_time: order.pickup_time,
-      subtotal: String(order.subtotal),
-      discount: String(order.discount || 0),
-      total: String(order.total),
-      redeem: order.redeem ? 'TRUE' : 'FALSE',
-      free_item: order.free_item || '',
-      items: order.items,
+      client_ref: order.client_ref,
+      ref: order.order_id,        // the PayNow reference, shown to staff
+      name: order.telegram,
+      items: order.items.map(x => ({ title: x.title, qty: x.qty, addonsLabel: x.addonsLabel })),
       proof: base64
     };
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    return await res.json();
+    const body = JSON.stringify(payload);
+    // One automatic retry if the connection drops; client_ref makes it safe.
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++){
+      try {
+        const res = await fetch(API + '/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body
+        });
+        return await res.json();
+      } catch(e){ lastErr = e; await mfSleep(1200); }
+    }
+    throw lastErr;
   }
 
-  submitBtn.addEventListener('click', async ()=>{
+  /* ---- Sending the order ----
+     Picking the screenshot sends the order straight away (no separate Submit
+     button to forget). If it fails, a clear message and a "Try sending again"
+     button appear. Every step is also noted on the server's activity log, so
+     staff can look a customer up when they say "it's not working". */
+  function setSendStatus(text, kind){
+    submitStatus.textContent = text || '';
+    submitStatus.className = 'send-status' + (kind ? ' is-' + kind : '');
+  }
+  const PAID_HELP = " If you've already paid, show this screen at " + (OUTLET.pickup || 'the booth') + " and we'll sort it out.";
+  let sending = false;
+  async function sendOrder(){
+    if(sending) return;
+    const f = proofInput.files[0];
+    if(!pendingOrder){ setSendStatus('Tap Check out first.', 'error'); return; }
+    if(!f){ setSendStatus('Pick your payment screenshot first.', 'error'); return; }
+    sending = true;
+    const proofBtn = document.getElementById('proofBtn');
+    proofBtn.classList.add('busy');
+    submitBtn.hidden = true;
+    setSendStatus('Sending your order…', 'busy');
+    unlockSound();   // the tap that picked the screenshot lets the Ready chime play later
+    mfLog('sending', f.type + ' ' + Math.round(f.size / 1024) + ' KB');
+    pendingOrder.pickup_time = '';   // no pickup time: the counter board calls the number
     try {
-      if(!pendingOrder){ alert('Please click Check out first.'); return; }
-      const f = proofInput.files[0];
-      if(!f){ alert('Please select a screenshot.'); return; }
-      submitBtn.disabled = true; submitStatus.textContent = 'Uploading…'; submitStatus.className = 'small muted';
-
-      // Calculate pickup time (current time + 10 minutes)
-      const now = new Date();
-      const pickupTime = new Date(now.getTime() + 10 * 60 * 1000);
-      const hours = pickupTime.getHours();
-      const minutes = pickupTime.getMinutes();
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      const displayHours = hours % 12 || 12;
-      const displayMinutes = minutes.toString().padStart(2, '0');
-      const pickupTimeStr = `${displayHours}:${displayMinutes} ${ampm}`;
-
-      pendingOrder.pickup_time = '';   // no pickup time: the counter board calls the number
-
       const resp = await uploadOrderWithProof(pendingOrder, f);
       if(resp.ok){
-        submitStatus.textContent = 'Submitted ✓'; submitStatus.className = 'small success-text';
-
-        // Where their card sits now comes back with the order, so the receipt
-        // needs no second lookup. The server moved it; we only report it.
-        let stampLine = '';
-        if(LOYALTY && rewards.known && resp.orders != null){
-          rewards.pastOrders = Number(resp.orders) || 0;
-          stampLine = stampLineFor(rewards.pastOrders, !!resp.redeemed);
-        }
-
-        showSuccess(pendingOrder.order_id, pickupTimeStr, stampLine, resp.number);
+        setSendStatus('');
+        rememberOrder(resp.number, resp.token);
+        showSuccess(resp.number, '', '', resp.number);
+        sentOk = true;
 
         cart = []; saveCart(cart); renderCart();
-
         stickyProgressState.isInCheckout = false;
         stickyProgressState.hasReachedThreshold = false;
         if(stickyProgressState.hideTimeout){ clearTimeout(stickyProgressState.hideTimeout); stickyProgressState.hideTimeout = null; }
         if(window.innerWidth <= 900){ showStickyProgressBar(); }
       } else if (resp.closed) {
-        submitStatus.textContent = "Sorry, we've just closed.";
-        submitStatus.className = 'small muted';
-        showClosed(true);   // fade the closed overlay in over the menu
+        setSendStatus("Sorry, we've closed for now." + PAID_HELP, 'error');
+        showClosed(true);
       } else if ((resp.soldOut && resp.soldOut.length) || (resp.soldOutMilks && resp.soldOutMilks.length)) {
-        // Something sold out between loading the page and paying — sync and tell them.
         applySoldOut(resp.soldOut || [], resp.soldOutMilks || []);
-        submitStatus.textContent = resp.error || 'An item just sold out.';
-        submitStatus.className = 'small muted';
-        submitBtn.disabled = false;
+        setSendStatus((resp.error || 'An item just sold out.') + PAID_HELP, 'error');
+        submitBtn.hidden = false;
       } else {
-        submitStatus.textContent = 'Upload failed: ' + (resp.error || 'unknown error');
-        submitBtn.disabled = false;
+        setSendStatus((resp.error || "Your order didn't go through.") + ' Please try again.', 'error');
+        submitBtn.hidden = false;
       }
     } catch(e){
-      submitStatus.textContent = 'Network error: ' + e.message;
-      submitBtn.disabled = false;
+      setSendStatus("Couldn't reach us. Check your internet connection, then tap Try sending again. Your payment screenshot is still here.", 'error');
+      mfLog('error', 'network: ' + (e && e.message));
+      submitBtn.hidden = false;
+    } finally {
+      sending = false;
+      proofBtn.classList.remove('busy');
     }
-  });
+  }
+  submitBtn.addEventListener('click', sendOrder);
 
   // ---- Order confirmation overlay ----
   const successOverlay = document.getElementById('successOverlay');
   const soTime     = document.getElementById('soTime');
   const soRef      = document.getElementById('soRef');
-  const soStarName = document.getElementById('soStarName');
   const soStamp    = document.getElementById('soStamp');
   const soCopyBtn  = document.getElementById('soCopy');
   const soDoneBtn  = document.getElementById('soDone');
 
-  function showSuccess(orderId, pickupTimeStr, stampLine, number){
+  // Orders placed on this phone, newest first, so the status page and a
+  // reopened menu can find them again.
+  const MF_ORDERS_KEY = 'mf_my_orders_v1';
+  function myOrders(){ try { return JSON.parse(localStorage.getItem(MF_ORDERS_KEY)) || []; } catch(e){ return []; } }
+  function rememberOrder(number, token){
+    if(!number) return;
+    try {
+      const list = myOrders().filter(o => o.n !== String(number));
+      list.unshift({ n: String(number), k: token || '', at: Date.now() });
+      localStorage.setItem(MF_ORDERS_KEY, JSON.stringify(list.slice(0, 10)));
+    } catch(e){}
+    watchOrder(String(number), token || '');
+  }
+
+  /* ---- Live order state on the confirmation ----
+     Staff tap Ready on their screen -> this box turns to Ready and plays the
+     same chime as the counter board (/img/ready.mp3). The chime is unlocked
+     by the Submit tap, because phones only allow sound after a tap. */
+  const readySound = new Audio('/img/ready.mp3');
+  readySound.preload = 'auto';
+  function unlockSound(){
+    try {
+      readySound.muted = true;
+      const p = readySound.play();
+      const done = () => { try { readySound.pause(); readySound.currentTime = 0; } catch(e){} readySound.muted = false; };
+      if(p && p.then) p.then(done, done); else done();
+    } catch(e){}
+  }
+  function playReady(){
+    try { readySound.muted = false; readySound.currentTime = 0; readySound.play().catch(()=>{}); } catch(e){}
+    try { if(navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch(e){}
+  }
+  document.addEventListener('pointerdown', function first(){ unlockSound(); document.removeEventListener('pointerdown', first); });
+
+  let watching = null;   // { n, k, state }
+  const STATE_UI = {
+    preparing: { head: "Thanks! We're making your order", pill: 'Preparing', place: 'Collect it at' },
+    ready:     { head: 'Your order is ready!',          pill: 'Ready to collect',   place: 'Come and collect it at' },
+    collected: { head: 'Enjoy your drink!',                 pill: 'Collected', place: 'See you at' },
+    cancelled: { head: 'This order was cancelled',          pill: 'Cancelled', place: 'Please come and see us at' }
+  };
+  function setOrderState(st){
+    if(!watching || !STATE_UI[st]) return;
+    const before = watching.state;
+    watching.state = st;
+    const ui = STATE_UI[st];
+    successOverlay.classList.toggle('st-prep', st === 'preparing');
+    successOverlay.classList.toggle('st-ready', st === 'ready');
+    successOverlay.classList.toggle('st-done', st === 'collected' || st === 'cancelled');
+    document.getElementById('soHead').textContent = ui.head;
+    document.getElementById('soStateText').textContent = ui.pill;
+    document.getElementById('soPlaceLabel').textContent = ui.place;
+    if(st === 'ready' && before !== 'ready'){
+      playReady();
+      // Closed the box with Done? Bring it back for the good news.
+      if(successOverlay.getAttribute('aria-hidden') === 'true') showSuccess(watching.n, '', '', watching.n, true);
+    }
+    if(st !== 'preparing'){ const q = document.getElementById('soQueue'); if(q) q.hidden = true; }
+    if(st === 'collected' || st === 'cancelled') stopWatching();
+    updateChip();
+  }
+  // The little "Your order #12 · Preparing" button, shown while the box is closed.
+  function updateChip(){
+    const chip = document.getElementById('myOrderChip');
+    if(!chip) return;
+    const live = watching && (watching.state === 'preparing' || watching.state === 'ready');
+    const boxOpen = successOverlay.getAttribute('aria-hidden') === 'false';
+    chip.hidden = !live || boxOpen;
+    if(live){
+      chip.classList.toggle('is-ready', watching.state === 'ready');
+      document.getElementById('myOrderChipText').textContent =
+        'Your order #' + watching.n + ' · ' + (watching.state === 'ready' ? 'Ready' : 'Preparing');
+    }
+  }
+  document.getElementById('myOrderChip').addEventListener('click', ()=>{
+    if(watching) showSuccess(watching.n, '', '', watching.n, true);
+  });
+  // "3 cups ahead of you · about 6 min", from the server's live queue.
+  function updateQueue(d){
+    const el = document.getElementById('soQueue');
+    if(!el) return;
+    if(!d || d.status !== 'preparing' || d.cupsAhead == null){ el.hidden = true; return; }
+    const ahead = d.cupsAhead === 0 ? "You're next" : d.cupsAhead + (d.cupsAhead === 1 ? ' cup' : ' cups') + ' ahead of you';
+    el.innerHTML = ahead + ' · about <b>' + d.waitMin + ' min</b>';
+    el.hidden = false;
+  }
+  async function checkOrder(){
+    if(!watching) return;
+    try {
+      const r = await fetch(API + '/api/orders/' + watching.n + '?t=' + Date.now(), { cache:'no-store' });
+      const d = await r.json();
+      if(d && d.ok){ setOrderState(d.status); updateQueue(d); }
+    } catch(e){}
+  }
+  let watchTimer = null;
+  function watchOrder(n, k){
+    watching = { n, k, state: null };
+    setOrderState('preparing');
+    clearInterval(watchTimer);
+    // The live link (below) normally tells us first; this is the safety net.
+    watchTimer = setInterval(checkOrder, 8000);
+    checkOrder();   // cups ahead + estimate straight away
+  }
+  function stopWatching(){ clearInterval(watchTimer); watchTimer = null; }
+  // Called by the live link with every change to the counter board.
+  let queueCheckT = null;
+  window.mfOnBoard = function(b){
+    // The current wait, shown in the cart before they order.
+    const cw = document.getElementById('cartWait');
+    if(cw && b.waitMin != null){
+      cw.innerHTML = b.queueCups ? 'Current wait: about <b>' + b.waitMin + ' min</b> (' + b.queueCups + (b.queueCups === 1 ? ' cup' : ' cups') + ' in the queue)'
+                                 : 'No queue right now: about <b>' + b.waitMin + ' min</b>';
+      cw.hidden = false;
+    }
+    if(!watching || !watchTimer) return;
+    const n = watching.n;
+    if((b.ready || []).indexOf(n) !== -1) setOrderState('ready');
+    else if((b.preparing || []).indexOf(n) !== -1){
+      setOrderState('preparing');
+      // the queue moved: refresh "cups ahead" (at most once a second)
+      clearTimeout(queueCheckT); queueCheckT = setTimeout(checkOrder, 800);
+    }
+    else checkOrder();   // gone from the board: collected or cancelled
+  };
+
+  function showSuccess(orderId, pickupTimeStr, stampLine, number, reopen){
     if(!successOverlay) return;
     // The sheet's order number is the one on the counter board.
     if(number != null && number !== ''){ orderId = String(number); }
-    const starNum = orderId.replace('HR-', '').replace(/^0+/, '');
-    soTime.textContent     = orderId;
+    soTime.textContent     = '#' + orderId;
     soRef.textContent      = orderId;
-    soStarName.textContent = '"HR ' + starNum + ' star"';
 
     if(stampLine){ soStamp.innerHTML = stampLine; soStamp.hidden = false; }
     else { soStamp.hidden = true; }
@@ -2093,6 +2342,7 @@
     successOverlay.style.opacity = '1';
     successOverlay.classList.add('is-open');
     if(soDoneBtn) soDoneBtn.focus();
+    updateChip();
   }
 
   function hideSuccess(){
@@ -2100,6 +2350,7 @@
     successOverlay.style.opacity = '0';
     successOverlay.classList.remove('is-open');
     successOverlay.setAttribute('aria-hidden', 'true');
+    updateChip();
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     setTimeout(function(){ if(successOverlay.style.opacity === '0') successOverlay.style.display = 'none'; }, 450);
@@ -2120,13 +2371,14 @@
     soDoneBtn.addEventListener('click', ()=>{
       hideSuccess();
       qrWrap.style.display = 'none';
+      document.body.classList.remove('is-paying');
       confirmBtn.textContent = 'Check out';
       setCheckoutDisabled();
       pendingOrder = null;
       proofInput.value = '';
       proofPreview.textContent = '';
-      submitStatus.textContent = '';
-      submitBtn.disabled = true;
+      setSendStatus('');
+      submitBtn.hidden = true;
     });
   }
 
@@ -2145,6 +2397,8 @@
       var dt = new Date(+ms + 8*3600000), h = dt.getUTCHours(), m = dt.getUTCMinutes();
       return (h % 12 || 12) + (m ? ':' + (m < 10 ? '0' : '') + m : '') + (h >= 12 ? 'pm' : 'am');
     }
+    // Staff can set their own line for the closed screen on the server.
+    function say(t){ msg.textContent = window.MF_CLOSED_MSG || t; }
     function pad(n){ return (n < 10 ? '0' : '') + n; }
     function tick(){
       var now = Date.now();
@@ -2152,12 +2406,12 @@
       var next = list.filter(function(d){ return d.start > now; })[0];
       if(during){
         box.hidden = true;
-        msg.textContent = 'Back in a moment! Hang tight :)';
+        say('Back in a moment! Hang tight :)');
         return;
       }
       if(!next){
         box.hidden = true;
-        msg.textContent = list.length ? 'Thanks for coming to Mercury Fest! See you at our shops ⭐' : 'See you soon!';
+        say(list.length ? 'Thanks for coming to Mercury Fest! See you at our shops ⭐' : 'See you soon!');
         if(cdTimer){ clearInterval(cdTimer); cdTimer = null; }
         return;
       }
@@ -2171,10 +2425,10 @@
       var tomorrow = sgDay(now + 86400000);
       var wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(+next.start + 8*3600000).getUTCDay()];
       var dnum = +day.slice(8), mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+day.slice(5, 7) - 1];
-      msg.textContent = day === today    ? 'See you at ' + hourLabel(next.start) + '!'
+      say(day === today    ? 'See you at ' + hourLabel(next.start) + '!'
                       : day === tomorrow ? 'See you tomorrow!'
-                      : 'See you on ' + wd + ' ' + dnum + ' ' + mon + '!';
-      if(left <= 0) location.reload();   // it's time: the sheet decides if we're open
+                      : 'See you on ' + wd + ' ' + dnum + ' ' + mon + '!');
+      if(left <= 0) location.reload();   // it's time: the server says if we're open
     }
     tick();
     if(!cdTimer) cdTimer = setInterval(tick, 1000);
@@ -2306,7 +2560,8 @@
       } catch(e){}
       var fresh = handoff && handoff.st && (Date.now() - handoff.at) < 60000;
 
-      var status = fresh ? handoff.st : await getStatus();
+      fresh = false;          // no picker hand-off at a pop-up
+      var status = BOOT;      // already asked, before the menu was drawn
       clearTimeout(waitTimer);
       var st = GM.normalizeStatus(status);
       if (fresh && st.outlets[OUTLET_ID].open && splash) {
@@ -2350,8 +2605,54 @@
           mfCountdown(me2.dates);
         }
       }
+
+      // Came back to the page with an order still on the go (closed the tab,
+      // phone slept): show it again, live, instead of losing track of it.
+      (async function(){
+        const last = myOrders()[0];
+        if(!last || Date.now() - last.at > 12 * 3600000) return;
+        try {
+          const r = await fetch(API + '/api/orders/' + last.n + '?t=' + Date.now(), { cache:'no-store' });
+          const d = await r.json();
+          if(d && d.ok && (d.status === 'preparing' || d.status === 'ready')){
+            watchOrder(last.n, last.k);
+            showSuccess(last.n, '', '', last.n, true);
+            setOrderState(d.status);
+            updateQueue(d);
+          }
+        } catch(e){}
+      })();
+
+      // Live from here on: closing, sold-outs and menu changes show without a
+      // reload. If the link drops, the browser reconnects by itself.
+      if (window.EventSource && status) {
+        var sigOf = function(d){ return JSON.stringify((d.menu || []).map(function(m){ return [m.id, m.title, m.price, m.img, m.img2, m.desc, m.category, m.milk]; })); };
+        var bootSig = sigOf(status);
+        var es = new EventSource(API + '/api/stream');
+        es.addEventListener('board', function(e){ try { window.mfOnBoard(JSON.parse(e.data)); } catch(err){} });
+        es.addEventListener('status', function(e){
+          var d; try { d = JSON.parse(e.data); } catch(err){ return; }
+          var me3 = GM.normalizeStatus(d).outlets[OUTLET_ID];
+          window.MF_CLOSED_MSG = d.closedMessage || '';
+          if (!me3.open) showClosed(true); else hideClosed();
+          applySoldOut(me3.soldOut, me3.soldOutMilks);
+          schedule.render(me3.dates);
+          mfCountdown(me3.dates);
+          // A name, price or photo changed: reload quietly, but never in the
+          // middle of paying (the cart is kept either way).
+          if (sigOf(d) !== bootSig) menuStale = true;
+        });
+        // Reload for a changed menu only once nobody is mid-payment or looking
+        // at their order number.
+        var menuStale = false;
+        setInterval(function(){
+          var busy = pendingOrder || (successOverlay && successOverlay.classList.contains('is-open'));
+          if (menuStale && !busy) location.reload();
+        }, 2000);
+      }
     })();
   })();
+  })();   // end of the async start-up wrapper
   </script>
 
   <script>
