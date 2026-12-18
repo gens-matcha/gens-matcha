@@ -753,6 +753,10 @@
     #successOverlay .so-queue{ margin:-14px 0 24px; font-size:17px; color:var(--green-deep); }
     #successOverlay .so-queue b{ font-weight:700; }
     #successOverlay .so-queue[hidden]{ display:none; }
+    #successOverlay .so-game[hidden]{ display:none; }
+    /* Star Light's button in Mercury Fest's own cloth: Natura blue plaid */
+    #successOverlay .so-game-btn[data-outlet="mercuryfest"]{ --cloth:#3E8FA8; --s1:rgba(255,255,255,.6); --s2:rgba(248,220,114,.7);
+      --s3:rgba(12,62,78,.35); --ink:#FFFDF7; --ink-glow:rgba(8,45,58,.75); }
     #successOverlay.st-ready .so-state{ color:#2E8B57; font-size:22px; }
     #successOverlay.st-ready .so-time{ color:#2E8B57; }
     @media (prefers-reduced-motion:reduce){
@@ -901,6 +905,13 @@
 
       <p class="so-stamp" id="soStamp" hidden></p>
 
+
+      <!-- Star Light, the waiting game (/star-game.js, same as Holland). Shown
+           only while the order is Preparing; Ready closes it. -->
+      <div class="so-game" id="soGame" hidden>
+        <p class="so-game-title">Waiting for your drink?</p>
+        <button type="button" class="so-game-btn" id="soPlay" data-outlet="mercuryfest">Play Star Light</button>
+      </div>
 
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
@@ -2252,11 +2263,13 @@
     document.getElementById('soStateText').textContent = ui.pill;
     document.getElementById('soPlaceLabel').textContent = ui.place;
     if(st === 'ready' && before !== 'ready'){
+      if(window.StarGame) window.StarGame.close();   // Ready always wins over the game
       playReady();
       // Closed the box with Done? Bring it back for the good news.
       if(successOverlay.getAttribute('aria-hidden') === 'true') showSuccess(watching.n, '', '', watching.n, true);
     }
-    if(st !== 'preparing'){ const q = document.getElementById('soQueue'); if(q) q.hidden = true; }
+    if(st !== 'preparing'){ const q = document.getElementById('soQueue'); if(q) q.hidden = true; lastQueueText = ''; }
+    syncGame();
     if(st === 'collected' || st === 'cancelled') stopWatching();
     updateChip();
   }
@@ -2276,14 +2289,37 @@
   document.getElementById('myOrderChip').addEventListener('click', ()=>{
     if(watching) showSuccess(watching.n, '', '', watching.n, true);
   });
+  // ---- Star Light while they wait ----
+  let gameLoaded = false, lastQueueText = '';
+  function gameLabel(){
+    if(!watching) return '';
+    return '#' + watching.n + ' · ' + (watching.state === 'ready' ? 'Ready to collect' : 'Preparing') + (lastQueueText ? ' · ' + lastQueueText : '');
+  }
+  function syncGame(){
+    const card = document.getElementById('soGame');
+    const preparing = watching && watching.state === 'preparing';
+    if(card) card.hidden = !preparing;
+    if(preparing && !gameLoaded){
+      gameLoaded = true;
+      const sg = document.createElement('script'); sg.src = '/star-game.js'; sg.defer = true; document.body.appendChild(sg);
+    }
+    // Their order's status stays on screen while they play.
+    const lbl = document.getElementById('sgLabel'); if(lbl) lbl.textContent = gameLabel();
+  }
+  document.getElementById('soPlay').addEventListener('click', ()=>{
+    if(window.StarGame && watching) window.StarGame.open({ key: 'MF-' + watching.n + '-' + String(watching.k || '').slice(0, 6), label: gameLabel() });
+  });
+
   // "3 cups ahead of you · about 6 min", from the server's live queue.
   function updateQueue(d){
     const el = document.getElementById('soQueue');
     if(!el) return;
-    if(!d || d.status !== 'preparing' || d.cupsAhead == null){ el.hidden = true; return; }
+    if(!d || d.status !== 'preparing' || d.cupsAhead == null){ el.hidden = true; lastQueueText = ''; syncGame(); return; }
     const ahead = d.cupsAhead === 0 ? "You're next" : d.cupsAhead + (d.cupsAhead === 1 ? ' cup' : ' cups') + ' ahead of you';
     el.innerHTML = ahead + ' · about <b>' + d.waitMin + ' min</b>';
     el.hidden = false;
+    lastQueueText = (d.cupsAhead === 0 ? "you're next" : d.cupsAhead + (d.cupsAhead === 1 ? ' cup' : ' cups') + ' ahead') + ' · about ' + d.waitMin + ' min';
+    syncGame();
   }
   async function checkOrder(){
     if(!watching) return;
