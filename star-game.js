@@ -16,6 +16,7 @@
 
    Opened from the "Play Star Light" button on the order confirmation:
      StarGame.open({ key: 'HR-1234', label: 'Ready around 3:45 PM' })
+   Add tele: 'https://t.me/...' to show a join our channel button with the score.
    The outlet page loads this file only where the game is switched on
    (STAR_GAME_OUTLETS in punggol/index.html, copied to holland/).
    ========================================================================== */
@@ -75,6 +76,12 @@
     + '#sgOverlay .sg-row .sg-btn{width:auto;flex:none;}'
     + '#sgOverlay .sg-btn.ghost{background:transparent;color:var(--green-deep,#1F3B2C);margin-top:10px;}'
     + '#sgOverlay .sg-btn.ghost:hover{filter:none;background:var(--tint,#EEF3EA);}'
+    + '#sgOverlay .sg-tele{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--green-deep,#1F3B2C);border-radius:3px;'
+    + 'padding:13px 20px;margin:0 0 10px;color:var(--green-deep,#1F3B2C);font-weight:700;font-size:16px;line-height:1.4;text-decoration:none;}'
+    + '#sgOverlay .sg-tele img{width:30px;height:30px;margin:-4px 0;object-fit:contain;flex:none;transform:rotate(-10deg);}'
+    + '#sgOverlay .sg-tele img:last-child{transform:rotate(10deg);}'
+    + '#sgOverlay .sg-tele:hover{background:var(--tint,#EEF3EA);}'
+    + '#sgOverlay .sg-tele:focus-visible{outline:2px solid var(--brown,#4A3324);outline-offset:2px;}'
     + '#sgOverlay .sg-err{font-size:13px;color:#C98A6B;margin:0 0 4px;min-height:19px;}'
     + '#sgOverlay .sg-verdict{font-size:24px;line-height:1.2;font-weight:700;color:var(--brown,#4A3324);margin:0 0 4px;}'
     + '#sgOverlay .sg-facts{font-size:15px;line-height:1.45;color:var(--green-soft,#5B7A63);margin:0 0 14px;}'
@@ -389,7 +396,7 @@
   }
 
   // ---- the overlay -------------------------------------------------------------------
-  var overlay, body, key = '', stars = null, layout = 'scatter', tick = null, lastFocus = null;
+  var overlay, body, key = '', tele = '', stars = null, layout = 'scatter', tick = null, lastFocus = null;
 
   function build() {
     if (overlay) return;
@@ -566,6 +573,7 @@
             + '<span class="sg-level">' + levelOf(r.w) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="sg-body sg-again">3 more tries with your next order</p>'
+      + (tele ? '<a class="sg-tele" href="' + tele + '" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel"><img src="/img/star-loading-1.png" alt="">join our channel<img src="/img/star-loading-3.png" alt=""></a>' : '')
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }
@@ -573,6 +581,7 @@
   function open(opts) {
     build();
     key = String((opts && opts.key) || 'no-ref');
+    tele = (opts && opts.tele) || '';
     overlay.querySelector('#sgLabel').textContent = (opts && opts.label) || '';
     lastFocus = document.activeElement;
     overlay.style.display = 'flex';

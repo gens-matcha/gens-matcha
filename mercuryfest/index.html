@@ -725,6 +725,18 @@
     #successOverlay .so-stamp b{ color:var(--green-deep); }
     #successOverlay .so-stamp[hidden]{ display:none; }
 
+    /* Telegram: outlined while there's an order to wait for or collect. Once
+       it's collected there is nothing else to do here, so it takes the solid
+       fill and Done steps back. */
+    #successOverlay .so-tele{ display:flex; align-items:center; justify-content:center; gap:9px; width:100%;
+      background:transparent; border:1px solid var(--green-deep); border-radius:3px; padding:13px 20px; margin:0 0 10px;
+      color:var(--green-deep); font-weight:700; font-size:16px; line-height:1.4; text-decoration:none; transition:background .15s ease; }
+    #successOverlay .so-tele img{ width:30px; height:30px; margin:-4px 0; object-fit:contain; flex:none; transform:rotate(-10deg); }
+    #successOverlay .so-tele img:last-child{ transform:rotate(10deg); }
+    #successOverlay .so-tele[hidden]{ display:none; }
+    #successOverlay .so-tele:hover{ background:var(--tint); }
+    #successOverlay .so-tele:focus-visible{ outline:2px solid var(--brown); outline-offset:2px; }
+
     #successOverlay .so-done{ appearance:none; display:block; width:100%;
       background:var(--green-deep); border:1px solid var(--green-deep); border-radius:3px;
       padding:14px 20px; color:var(--cream); font-family:inherit; font-weight:700; font-size:16px;
@@ -762,6 +774,10 @@
       #successOverlay.st-prep .so-hero, #successOverlay.st-prep .so-sat{ animation:none; opacity:1; }
     }
     #successOverlay .so-done:focus-visible{ outline:2px solid var(--brown); outline-offset:2px; }
+    #successOverlay.st-collected .so-tele{ background:var(--green-deep); color:var(--cream); }
+    #successOverlay.st-collected .so-tele:hover{ background:#0F4E60; border-color:#0F4E60; }
+    #successOverlay.st-collected .so-done{ background:transparent; color:var(--green-deep); }
+    #successOverlay.st-collected .so-done:hover{ background:var(--tint); }
 
     @media (max-width:600px){
       #successOverlay{ padding:18px; }
@@ -911,6 +927,9 @@
         <p class="so-game-title">Waiting for your drink?</p>
         <button type="button" class="so-game-btn" id="soPlay" data-outlet="mercuryfest">Play Star Light</button>
       </div>
+
+      <!-- Shown from ordering to collection; hidden only if the order is cancelled -->
+      <a class="so-tele" id="soTele" href="https://t.me/gensmatcha" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel"><img src="/img/star-loading-1.png" alt="">join our channel<img src="/img/star-loading-3.png" alt=""></a>
 
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
@@ -2256,6 +2275,8 @@
     const ui = STATE_UI[st];
     successOverlay.classList.toggle('st-prep', st === 'preparing');
     successOverlay.classList.toggle('st-ready', st === 'ready');
+    successOverlay.classList.toggle('st-collected', st === 'collected');
+    document.getElementById('soTele').hidden = st === 'cancelled';
     successOverlay.classList.toggle('st-done', st === 'collected' || st === 'cancelled');
     document.getElementById('soHead').textContent = ui.head;
     document.getElementById('soStateText').textContent = ui.pill;
@@ -2305,7 +2326,7 @@
     const lbl = document.getElementById('sgLabel'); if(lbl) lbl.textContent = gameLabel();
   }
   document.getElementById('soPlay').addEventListener('click', ()=>{
-    if(window.StarGame && watching) window.StarGame.open({ key: 'MF-' + watching.n + '-' + String(watching.k || '').slice(0, 6), label: gameLabel() });
+    if(window.StarGame && watching) window.StarGame.open({ key: 'MF-' + watching.n + '-' + String(watching.k || '').slice(0, 6), label: gameLabel(), tele: document.getElementById('soTele').href });
   });
 
   // "3 cups ahead of you · about 6 min", from the server's live queue.
