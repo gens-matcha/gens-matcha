@@ -34,8 +34,6 @@
   // (Confetti: #6FA5C9 #E8734A #C3D46A #E58AB0 #F0A04B #6FA96B.)
   var COLORS = ['#B7D1E0', '#F4B8A0', '#E1E8B0', '#F2C4D4', '#F8CEA1', '#B7D3B1'];
 
-  var SPARKLES = '<svg viewBox="0 0 34 20" aria-hidden="true"><path fill="currentColor" d="M5.0 7.3 6.0 10.1 9.0 10.2 6.6 12.0 7.5 14.9 5.0 13.2 2.5 14.9 3.4 12.0 1.0 10.2 4.0 10.1z"/><circle fill="currentColor" cx="13" cy="5" r="1.4"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M25 3q1.4 5.6 7 7q-5.6 1.4-7 7q-1.4-5.6-7-7q5.6-1.4 7-7z"/></svg>';
-
   // ---- styles ----------------------------------------------------------------
   var css = ''
     + '#sgOverlay{position:fixed;inset:0;z-index:9999;display:none;opacity:0;transition:opacity .25s ease;overflow:auto;'
@@ -80,7 +78,8 @@
     + '#sgOverlay .sg-btn.ghost:hover{filter:none;background:var(--tint,#EEF3EA);}'
     + '#sgOverlay .sg-tele{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--green-deep,#1F3B2C);border-radius:3px;'
     + 'padding:13px 20px;margin:0 0 10px;color:var(--green-deep,#1F3B2C);font-weight:700;font-size:16px;line-height:1.4;text-decoration:none;}'
-    + '#sgOverlay .sg-tele svg{width:34px;height:20px;flex:none;}'
+    + '#sgOverlay .sg-tele img{width:30px;height:30px;margin:-4px 0;object-fit:contain;flex:none;transform:rotate(-10deg);}'
+    + '#sgOverlay .sg-tele img:last-child{transform:rotate(10deg);}'
     + '#sgOverlay .sg-tele:hover{background:var(--tint,#EEF3EA);}'
     + '#sgOverlay .sg-tele:focus-visible{outline:2px solid var(--brown,#4A3324);outline-offset:2px;}'
     + '#sgOverlay .sg-err{font-size:13px;color:#C98A6B;margin:0 0 4px;min-height:19px;}'
@@ -574,7 +573,7 @@
             + '<span class="sg-level">' + levelOf(r.w) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="sg-body sg-again">3 more tries with your next order</p>'
-      + (tele ? '<a class="sg-tele" href="' + tele + '" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel">' + SPARKLES + 'join our channel' + SPARKLES + '</a>' : '')
+      + (tele ? '<a class="sg-tele" href="' + tele + '" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel"><img src="/img/star-loading-1.png" alt="">join our channel<img src="/img/star-loading-3.png" alt=""></a>' : '')
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }

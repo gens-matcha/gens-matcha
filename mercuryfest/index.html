@@ -731,7 +731,8 @@
     #successOverlay .so-tele{ display:flex; align-items:center; justify-content:center; gap:9px; width:100%;
       background:transparent; border:1px solid var(--green-deep); border-radius:3px; padding:13px 20px; margin:0 0 10px;
       color:var(--green-deep); font-weight:700; font-size:16px; line-height:1.4; text-decoration:none; transition:background .15s ease; }
-    #successOverlay .so-tele svg{ width:34px; height:20px; flex:none; }
+    #successOverlay .so-tele img{ width:30px; height:30px; margin:-4px 0; object-fit:contain; flex:none; transform:rotate(-10deg); }
+    #successOverlay .so-tele img:last-child{ transform:rotate(10deg); }
     #successOverlay .so-tele[hidden]{ display:none; }
     #successOverlay .so-tele:hover{ background:var(--tint); }
     #successOverlay .so-tele:focus-visible{ outline:2px solid var(--brown); outline-offset:2px; }
@@ -928,7 +929,7 @@
       </div>
 
       <!-- Shown from ordering to collection; hidden only if the order is cancelled -->
-      <a class="so-tele" id="soTele" href="https://t.me/gensmatcha" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel"><svg viewBox="0 0 34 20" aria-hidden="true"><path fill="currentColor" d="M5.0 7.3 6.0 10.1 9.0 10.2 6.6 12.0 7.5 14.9 5.0 13.2 2.5 14.9 3.4 12.0 1.0 10.2 4.0 10.1z"/><circle fill="currentColor" cx="13" cy="5" r="1.4"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M25 3q1.4 5.6 7 7q-5.6 1.4-7 7q-1.4-5.6-7-7q5.6-1.4 7-7z"/></svg>join our channel<svg viewBox="0 0 34 20" aria-hidden="true"><path fill="currentColor" d="M5.0 7.3 6.0 10.1 9.0 10.2 6.6 12.0 7.5 14.9 5.0 13.2 2.5 14.9 3.4 12.0 1.0 10.2 4.0 10.1z"/><circle fill="currentColor" cx="13" cy="5" r="1.4"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M25 3q1.4 5.6 7 7q-5.6 1.4-7 7q-1.4-5.6-7-7q5.6-1.4 7-7z"/></svg></a>
+      <a class="so-tele" id="soTele" href="https://t.me/gensmatcha" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel"><img src="/img/star-loading-1.png" alt="">join our channel<img src="/img/star-loading-3.png" alt=""></a>
 
       <button type="button" class="so-done" id="soDone">Done</button>
     </div>
