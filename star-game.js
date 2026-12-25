@@ -16,7 +16,7 @@
 
    Opened from the "Play Star Light" button on the order confirmation:
      StarGame.open({ key: 'HR-1234', label: 'Ready around 3:45 PM' })
-   Add tele: 'https://t.me/...' to show a Join our Telegram button with the score.
+   Add tele: 'https://t.me/...' to show a join our channel button with the score.
    The outlet page loads this file only where the game is switched on
    (STAR_GAME_OUTLETS in punggol/index.html, copied to holland/).
    ========================================================================== */
@@ -34,7 +34,7 @@
   // (Confetti: #6FA5C9 #E8734A #C3D46A #E58AB0 #F0A04B #6FA96B.)
   var COLORS = ['#B7D1E0', '#F4B8A0', '#E1E8B0', '#F2C4D4', '#F8CEA1', '#B7D3B1'];
 
-  var TELE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.64 8.8C16.49 10.38 15.84 14.22 15.51 15.99C15.37 16.74 15.09 16.99 14.83 17.02C14.25 17.07 13.81 16.64 13.25 16.27C12.37 15.69 11.87 15.33 11.02 14.77C10.03 14.12 10.67 13.76 11.24 13.18C11.39 13.03 13.95 10.7 14 10.49C14.0069 10.4582 14.006 10.4252 13.9973 10.3938C13.9886 10.3624 13.9724 10.3337 13.95 10.31C13.89 10.26 13.81 10.28 13.74 10.29C13.65 10.31 12.25 11.24 9.52 13.08C9.12 13.35 8.76 13.49 8.44 13.48C8.08 13.47 7.4 13.28 6.89 13.11C6.26 12.91 5.77 12.8 5.81 12.45C5.83 12.27 6.08 12.09 6.55 11.9C9.47 10.63 11.41 9.79 12.38 9.39C15.16 8.23 15.73 8.03 16.11 8.03C16.19 8.03 16.38 8.05 16.5 8.15C16.6 8.23 16.63 8.34 16.64 8.42C16.63 8.48 16.65 8.66 16.64 8.8Z"/></svg>';
+  var SPARKLES = '<svg viewBox="0 0 34 20" aria-hidden="true"><path fill="currentColor" d="M5.0 7.3 6.0 10.1 9.0 10.2 6.6 12.0 7.5 14.9 5.0 13.2 2.5 14.9 3.4 12.0 1.0 10.2 4.0 10.1z"/><circle fill="currentColor" cx="13" cy="5" r="1.4"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M25 3q1.4 5.6 7 7q-5.6 1.4-7 7q-1.4-5.6-7-7q5.6-1.4 7-7z"/></svg>';
 
   // ---- styles ----------------------------------------------------------------
   var css = ''
@@ -80,7 +80,7 @@
     + '#sgOverlay .sg-btn.ghost:hover{filter:none;background:var(--tint,#EEF3EA);}'
     + '#sgOverlay .sg-tele{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--green-deep,#1F3B2C);border-radius:3px;'
     + 'padding:13px 20px;margin:0 0 10px;color:var(--green-deep,#1F3B2C);font-weight:700;font-size:16px;line-height:1.4;text-decoration:none;}'
-    + '#sgOverlay .sg-tele svg{width:22px;height:22px;flex:none;}'
+    + '#sgOverlay .sg-tele svg{width:34px;height:20px;flex:none;}'
     + '#sgOverlay .sg-tele:hover{background:var(--tint,#EEF3EA);}'
     + '#sgOverlay .sg-tele:focus-visible{outline:2px solid var(--brown,#4A3324);outline-offset:2px;}'
     + '#sgOverlay .sg-err{font-size:13px;color:#C98A6B;margin:0 0 4px;min-height:19px;}'
@@ -574,7 +574,7 @@
             + '<span class="sg-level">' + levelOf(r.w) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="sg-body sg-again">3 more tries with your next order</p>'
-      + (tele ? '<a class="sg-tele" href="' + tele + '" target="_blank" rel="noopener noreferrer">' + TELE_ICON + 'Join our Telegram</a>' : '')
+      + (tele ? '<a class="sg-tele" href="' + tele + '" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram channel">' + SPARKLES + 'join our channel' + SPARKLES + '</a>' : '')
       + '<button type="button" class="sg-btn" id="sgBack">Back to my order</button>';
     body.querySelector('#sgBack').addEventListener('click', close);
   }
