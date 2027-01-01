@@ -1013,6 +1013,12 @@
       at: { holland: { category: 'special', desc: 'Bright lemon zest and torched meringue over matcha.' } }, img: '../../img/Lemmon-latte.webp',  img2: '../../img/lemon-matcha-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 8.0, desc: 'Bright lemon curd and torched meringue over matcha. Sweet, tangy, a little bit dessert.', milk: true, category: 'latte' },
     { id: 'matcha-rasp',   outlets: ['punggol'], title: 'Raspberry Matcha Tonic', img: '../../img/matcha-rasp.webp',   img2: '../../img/matcha-rasp-2.webp', sticker: '../../img/bestseller-card.png', basePrice: 5.5, desc: 'Our most refreshing drink yet! Tart raspberry and sparkling tonic with a matcha float on top.', milk: false, category: 'tonic' },
     { id: 'matcha-yuzu',   title: 'Yuzu Matcha Tonic',      img: '../../img/matcha-yuzu.webp',   basePrice: 5.5, desc: 'If you like citrus, this is the one. Yuzu and tonic with a matcha float on top.', milk: false, category: 'tonic' },
+    // Winter Special at Punggol: the cheesecakes from Mercury Fest. Never the free
+    // cup. Only Strawberry has a photo; the others are a drawing alone.
+    { id: 'strawberry-cheesecake', outlets: ['punggol'], title: 'Strawberry Cheesecake Matcha', noFree: true, img: '../../img/strawberry-cheesecake.webp', img2: '../../img/strawberry-cheesecake-2.webp', basePrice: 8.0, desc: 'Strawberry cheesecake in a cup: sweet strawberry, matcha and a creamy cheese foam.', milk: true, category: 'special' },
+    { id: 'mango-cheesecake', outlets: ['punggol'], title: 'Mango Cheesecake Matcha', noFree: true, img: '../../img/mango-cheesecake.webp', basePrice: 8.0, desc: 'Mango cheesecake in a cup: sweet mango, matcha and a creamy cheese foam.', milk: true, category: 'special' },
+    { id: 'lemon-cheesecake', outlets: ['punggol'], title: 'Lemon Cheesecake Matcha', noFree: true, img: '../../img/lemon-cheesecake.webp', basePrice: 8.0, desc: 'Lemon cheesecake in a cup: tangy lemon, matcha and a creamy cheese foam.', milk: true, category: 'special' },
+    { id: 'matcha-cheesecake', outlets: ['punggol'], title: 'Matcha Cheesecake', noFree: true, img: '../../img/matcha-cheesecake.webp', basePrice: 7.0, desc: 'Our matcha latte with a creamy cheese foam on top.', milk: true, category: 'special' },
     // Winter Special at Holland. Seasonal, so not eligible for the free cup.
     // Kinako Matcha has its own drawing.
     // Kinako Hojicha: its own drawing first, then a photo.
@@ -1029,7 +1035,7 @@
   const isBundle = x => { const p = productById(x.productId); return !!(p && p.bundle); };
   function cartHasBundle(){ return cart.some(isBundle); }
   // Lines the free cup is allowed to land on: not a bundle, and not a drink
-  // marked noFree (the Lemon Meringue). Same list as NO_FREE in code.gs.
+  // marked noFree (Lemon Meringue and the cheesecakes). Same list as NO_FREE in code.gs.
   function freeEligible(x){ const p = productById(x.productId); return !!p && !p.bundle && !p.noFree; }
   function cartHasLoose(){ return cart.some(freeEligible); }
   function isBundleLine(x){ const p = productById(x.productId); return !!p && !!p.bundle; }
@@ -1140,7 +1146,7 @@
     if(!rewardReady()) return null;
     let best = null;
     cart.forEach(x=>{
-      if(!freeEligible(x)) return;   // not the bundle, not the Lemon Meringue
+      if(!freeEligible(x)) return;   // not the bundle, not a noFree drink
       if(!best || x.unitPrice < best.unitPrice) best = x;
     });
     return best ? { key: best.key, title: best.title, addonsLabel: best.addonsLabel, price: best.unitPrice } : null;
@@ -1350,7 +1356,7 @@
 
     (grids[p.category] || grids.latte).appendChild(card);
   });
-  // A section with nothing in it at this outlet (Punggol has no Winter Special) is hidden.
+  // A section with nothing in it at this outlet is hidden.
   Object.keys(grids).forEach(k=>{ if(grids[k] && !grids[k].children.length) grids[k].closest('.menu-section').hidden = true; });
 
   // ---- Apply the sold-out state from the sheet to the menu + cart ----
@@ -1515,10 +1521,10 @@
     } else {
       if(earned >= REWARD_AFTER && cart.length){
         // Card is full but nothing in the cart can take the free cup (only the
-        // bundle and/or Lemon Meringue). Say so rather than leave them guessing.
+        // bundle and/or noFree drinks). Say so rather than leave them guessing.
         const why = cartHasBundle() && cart.some(x => (productById(x.productId)||{}).noFree)
-          ? 'the bundle or Lemon Meringue'
-          : cartHasBundle() ? 'a bundle' : 'the Lemon Meringue';
+          ? 'the bundle, Lemon Meringue or cheesecakes'
+          : cartHasBundle() ? 'a bundle' : 'Lemon Meringue or cheesecakes';
         $progressHint.innerHTML = '<span class="unlocked">Gen owes you a matcha! ⭐</span> the free cup can\'t go on ' + why + ', add another drink :)';
       } else if(earned >= REWARD_AFTER){
         // Card is full, they just haven't put anything in the cart yet.
